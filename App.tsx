@@ -362,6 +362,15 @@ const ensureFurcationInRecord = (data: any) => {
     return data;
 };
 
+const formatExecutionTime = (start?: string, end?: string) => {
+    if (!start || !end) return '';
+    const [startHour, startMinute] = start.split(':').map(Number);
+    const [endHour, endMinute] = end.split(':').map(Number);
+    let minutes = (endHour * 60 + endMinute) - (startHour * 60 + startMinute);
+    if (minutes < 0) minutes += 24 * 60;
+    return `${start}〜${end}（${minutes}分）`;
+};
+
 const App: React.FC = () => {
     const [currentQuadrant, setCurrentQuadrant] = useState<Quadrant>('UL');
     const [measurementMethod, setMeasurementMethod] = useState<MeasurementMethod>('1-point');
@@ -799,7 +808,7 @@ const App: React.FC = () => {
 
     const createPreviewImageBlob = async (): Promise<Blob> => {
         const entries = [
-            { date: selectedDate, data: allTeethData[measurementMethod], examiner: selectedExaminer, comparisonLabel: '' },
+            { date: selectedDate, data: allTeethData[measurementMethod], examiner: selectedExaminer, executionTime: formatExecutionTime(startTime, endTime), comparisonLabel: '' },
             ...(isCompareMode ? compareTargetDates.flatMap((date) => {
                 const record = comparisonData[date];
                 if (!record) return [];
@@ -811,6 +820,7 @@ const App: React.FC = () => {
                         name: record.examinerName || '',
                         color: record.examinerColor || 'bg-slate-500',
                     } : undefined,
+                    executionTime: formatExecutionTime(record.startTime, record.endTime),
                     comparisonLabel: `過去データ: ${date.replace(/-/g, '/')}`,
                 }];
             }) : []),
@@ -1027,11 +1037,7 @@ const App: React.FC = () => {
                 drawText(entry.comparisonLabel, margin, y - 14, 13, '800', '#4f46e5', 'left');
             }
 
-            const chartTitle = measurementMethod === '1-point'
-                ? '歯周基本検査表'
-                : `歯周精密検査表 (${measurementMethod === '4-point' ? '4点法' : '6点法'})`;
-            drawText(chartTitle, margin, y + 18, 20, '800', '#0f172a', 'left');
-            const headerMeta = `実施者: ${entry.examiner?.name || '担当無し'}   検査日 ${entry.date.replace(/-/g, '.')}${isPlaqueHidden ? '' : `   PCR ${stats.pcr}%`}`;
+            const headerMeta = `実施者: ${entry.examiner?.name || '担当無し'}${entry.executionTime ? `   実施時間 ${entry.executionTime}` : ''}   検査日 ${entry.date.replace(/-/g, '.')}${isPlaqueHidden ? '' : `   PCR ${stats.pcr}%`}`;
             drawText(headerMeta, logicalWidth - margin, y + 18, 13, '800', '#0f172a', 'right');
             y += headerHeight;
 
@@ -1637,6 +1643,7 @@ const App: React.FC = () => {
                                         date={selectedDate}
                                         method={measurementMethod}
                                         examiner={selectedExaminer}
+                                        executionTime={formatExecutionTime(startTime, endTime)}
                                         showFurcation={showFurcation}
                                         plaqueViewMode={previewPlaqueMode}
                                     />
@@ -1683,6 +1690,7 @@ const App: React.FC = () => {
                                                     date={date}
                                                     method={measurementMethod}
                                                     examiner={recordExaminer}
+                                                    executionTime={formatExecutionTime(record.startTime, record.endTime)}
                                                     showFurcation={showFurcation}
                                                     plaqueViewMode={previewPlaqueMode}
                                                 />

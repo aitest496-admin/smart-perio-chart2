@@ -12,6 +12,7 @@ interface DentalChartPrintViewProps {
   date: string;
   method: MeasurementMethod;
   examiner?: { id: string; name: string; color: string };
+  executionTime?: string;
   showFurcation?: boolean;
   plaqueViewMode?: 'all' | 'plaque-only' | 'plaque-none';
 }
@@ -244,7 +245,7 @@ const MeasurementCells: React.FC<{ tooth: ToothData, side: 'buccal' | 'lingual',
   );
 };
 
-const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date, method, examiner, showFurcation = false, plaqueViewMode = 'all' }) => {
+const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date, method, examiner, executionTime, showFurcation = false, plaqueViewMode = 'all' }) => {
   const upperTeeth = [...data.UR, ...data.UL];
   const lowerTeeth = [...data.LR, ...data.LL];
   const isPlaqueOnly = plaqueViewMode === 'plaque-only';
@@ -333,10 +334,6 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
   }, [upperTeeth, lowerTeeth, config]);
 
   const labelClass = "bg-white font-bold text-[10px] tracking-tighter flex items-center justify-center h-full w-full shrink-0 border-r border-b border-slate-800 print:border-black whitespace-nowrap overflow-hidden";
-  const title = method === '1-point'
-    ? '歯周基本検査表'
-    : `歯周精密検査表 (${method === '4-point' ? '4点法' : '6点法'})`;
-
   // Dynamic grid columns
   const gridStyle = {
       gridTemplateColumns: `40px repeat(${config.colsTotal}, 1fr)`
@@ -346,10 +343,10 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
     <div className="w-full max-w-[1100px] bg-white p-4 md:p-8 mx-auto text-slate-900 print:p-0 print:max-w-none">
       
       {/* Header */}
-      <div className="flex justify-between items-end mb-4 border-b-2 border-slate-800 pb-2">
-        <h1 className="text-xl font-bold">{title}</h1>
+      <div className="flex justify-end items-end mb-4 border-b-2 border-slate-800 pb-2">
         <div className="flex gap-8 text-sm font-bold">
             {examiner && <div>実施者: {examiner.name}</div>}
+            {executionTime && <div>実施時間 {executionTime}</div>}
             <div>検査日 {date.replace(/-/g, '.')}</div>
             {!isPlaqueHidden && <div>PCR {stats.pcr}%</div>}
         </div>
