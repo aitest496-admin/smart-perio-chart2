@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ToothData, MeasurementMethod } from '../types';
+import PlaqueArchChart from './PlaqueArchChart';
 
 interface DentalChartPrintViewProps {
   data: {
@@ -506,6 +507,12 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
         </div>
 
       </div>
+
+      {!isPlaqueHidden && (
+        <div className="mt-6">
+          <PlaqueArchChart data={data} />
+        </div>
+      )}
 
       {/* Legend Footer */}
       {!isPlaqueOnly && (
