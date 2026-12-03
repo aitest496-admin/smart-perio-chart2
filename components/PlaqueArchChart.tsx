@@ -2,197 +2,174 @@ import React, { useMemo } from 'react';
 import { Plaque, ToothData } from '../types';
 
 interface PlaqueArchChartProps {
-  data: {
-    UL: ToothData[];
-    UR: ToothData[];
-    LL: ToothData[];
-    LR: ToothData[];
-  };
+  data: { UL: ToothData[]; UR: ToothData[]; LL: ToothData[]; LR: ToothData[] };
 }
 
 type Jaw = 'upper' | 'lower';
 type Dentition = 'permanent' | 'primary';
+type Side = 'right' | 'left';
 
-interface PositionedTooth {
+interface ChartPosition { x: number; y: number; id: number; side: Side }
+interface PositionedTooth extends ChartPosition {
   key: string;
   tooth?: ToothData;
-  id: number;
-  x: number;
-  y: number;
   rotation: number;
   radius: number;
-  side: 'right' | 'left';
-  jaw: Jaw;
   dentition: Dentition;
 }
 
-const emptyPlaque: Plaque = {
-  buccal: false,
-  lingual: false,
-  mesial: false,
-  distal: false,
-  occlusal: false,
-};
+const emptyPlaque: Plaque = { buccal: false, lingual: false, mesial: false, distal: false, occlusal: false };
+
+const upperPermanent: ChartPosition[] = [
+  { side: 'right', id: 8, x: 58, y: 226 }, { side: 'right', id: 7, x: 72, y: 188 },
+  { side: 'right', id: 6, x: 88, y: 154 }, { side: 'right', id: 5, x: 108, y: 124 },
+  { side: 'right', id: 4, x: 132, y: 98 }, { side: 'right', id: 3, x: 157, y: 78 },
+  { side: 'right', id: 2, x: 183, y: 65 }, { side: 'right', id: 1, x: 207, y: 59 },
+  { side: 'left', id: 1, x: 233, y: 59 }, { side: 'left', id: 2, x: 257, y: 65 },
+  { side: 'left', id: 3, x: 283, y: 78 }, { side: 'left', id: 4, x: 308, y: 98 },
+  { side: 'left', id: 5, x: 332, y: 124 }, { side: 'left', id: 6, x: 352, y: 154 },
+  { side: 'left', id: 7, x: 368, y: 188 }, { side: 'left', id: 8, x: 382, y: 226 },
+];
+
+const upperPrimary: ChartPosition[] = [
+  { side: 'right', id: 5, x: 141, y: 244 }, { side: 'right', id: 4, x: 149, y: 216 },
+  { side: 'right', id: 3, x: 160, y: 190 }, { side: 'right', id: 2, x: 176, y: 167 },
+  { side: 'right', id: 1, x: 199, y: 153 }, { side: 'left', id: 1, x: 241, y: 153 },
+  { side: 'left', id: 2, x: 264, y: 167 }, { side: 'left', id: 3, x: 280, y: 190 },
+  { side: 'left', id: 4, x: 291, y: 216 }, { side: 'left', id: 5, x: 299, y: 244 },
+];
+
+const lowerPrimary: ChartPosition[] = [
+  { side: 'right', id: 5, x: 141, y: 334 }, { side: 'right', id: 4, x: 149, y: 362 },
+  { side: 'right', id: 3, x: 160, y: 388 }, { side: 'right', id: 2, x: 176, y: 411 },
+  { side: 'right', id: 1, x: 199, y: 425 }, { side: 'left', id: 1, x: 241, y: 425 },
+  { side: 'left', id: 2, x: 264, y: 411 }, { side: 'left', id: 3, x: 280, y: 388 },
+  { side: 'left', id: 4, x: 291, y: 362 }, { side: 'left', id: 5, x: 299, y: 334 },
+];
+
+const lowerPermanent: ChartPosition[] = [
+  { side: 'right', id: 8, x: 58, y: 352 }, { side: 'right', id: 7, x: 72, y: 390 },
+  { side: 'right', id: 6, x: 88, y: 424 }, { side: 'right', id: 5, x: 108, y: 454 },
+  { side: 'right', id: 4, x: 132, y: 480 }, { side: 'right', id: 3, x: 157, y: 500 },
+  { side: 'right', id: 2, x: 183, y: 513 }, { side: 'right', id: 1, x: 207, y: 519 },
+  { side: 'left', id: 1, x: 233, y: 519 }, { side: 'left', id: 2, x: 257, y: 513 },
+  { side: 'left', id: 3, x: 283, y: 500 }, { side: 'left', id: 4, x: 308, y: 480 },
+  { side: 'left', id: 5, x: 332, y: 454 }, { side: 'left', id: 6, x: 352, y: 424 },
+  { side: 'left', id: 7, x: 368, y: 390 }, { side: 'left', id: 8, x: 382, y: 352 },
+];
 
 const primaryLabel = (id: number) => ['A', 'B', 'C', 'D', 'E'][id - 1] ?? '';
+const toothRadius = (id: number, dentition: Dentition) => dentition === 'primary'
+  ? (id >= 4 ? 13 : id === 3 ? 11 : 10)
+  : (id >= 6 ? 21 : id >= 4 ? 17 : id === 1 ? 12 : 14);
 
-const toothRadius = (id: number, dentition: Dentition) => {
-  if (dentition === 'primary') return id >= 4 ? 14 : id === 3 ? 12 : 10.5;
-  if (id >= 6) return 18;
-  if (id >= 4) return 15;
-  return id === 1 ? 11 : 12.5;
-};
-
-const pointOnArch = (
-  index: number,
-  count: number,
-  jaw: Jaw,
-  dentition: Dentition,
-) => {
-  const t = count === 1 ? 0.5 : index / (count - 1);
-  const theta = (160 - (140 * t)) * Math.PI / 180;
-  const primary = dentition === 'primary';
-  const rx = primary ? 122 : 235;
-  const ry = primary ? 72 : 112;
-  const centerY = jaw === 'upper' ? (primary ? 190 : 206) : (primary ? 410 : 394);
-  const x = 300 + rx * Math.cos(theta);
-  const y = jaw === 'upper'
-    ? centerY - ry * Math.sin(theta)
-    : centerY + ry * Math.sin(theta);
-  const originY = jaw === 'upper' ? centerY + 20 : centerY - 20;
-  const outwardAngle = Math.atan2(y - originY, x - 300) * 180 / Math.PI;
-
-  return { x, y, rotation: outwardAngle + 90 };
-};
-
-const getTooth = (
-  data: PlaqueArchChartProps['data'],
-  jaw: Jaw,
-  side: 'right' | 'left',
-  id: number,
-) => {
+const getTooth = (data: PlaqueArchChartProps['data'], jaw: Jaw, side: Side, id: number) => {
   const quadrant = jaw === 'upper'
     ? (side === 'right' ? data.UR : data.UL)
     : (side === 'right' ? data.LR : data.LL);
   return quadrant.find(tooth => tooth.id === id);
 };
 
-const buildArch = (
-  data: PlaqueArchChartProps['data'],
-  jaw: Jaw,
-  dentition: Dentition,
-): PositionedTooth[] => {
-  const maxId = dentition === 'primary' ? 5 : 8;
-  const sequence = [
-    ...Array.from({ length: maxId }, (_, index) => ({ side: 'right' as const, id: maxId - index })),
-    ...Array.from({ length: maxId }, (_, index) => ({ side: 'left' as const, id: index + 1 })),
-  ];
-
-  return sequence.map((item, index) => {
-    const point = pointOnArch(index, sequence.length, jaw, dentition);
-    const source = getTooth(data, jaw, item.side, item.id);
-    const tooth = dentition === 'primary'
-      ? (source?.isPrimary ? source : undefined)
-      : (!source?.isPrimary ? source : undefined);
-
-    return {
-      key: `${jaw}-${dentition}-${item.side}-${item.id}`,
-      tooth,
-      id: item.id,
-      side: item.side,
-      jaw,
-      dentition,
-      radius: toothRadius(item.id, dentition),
-      ...point,
-    };
+const makePositionedTeeth = (data: PlaqueArchChartProps['data'], positions: ChartPosition[], jaw: Jaw, dentition: Dentition) =>
+  positions.map(position => {
+    const source = getTooth(data, jaw, position.side, position.id);
+    const tooth = dentition === 'primary' ? (source?.isPrimary ? source : undefined) : (!source?.isPrimary ? source : undefined);
+    const originY = jaw === 'upper' ? 286 : 292;
+    const outwardAngle = Math.atan2(position.y - originY, position.x - 220) * 180 / Math.PI;
+    return { ...position, key: `${jaw}-${dentition}-${position.side}-${position.id}`, tooth, dentition, radius: toothRadius(position.id, dentition), rotation: outwardAngle + 90 };
   });
-};
+
+const SurfaceSegment: React.FC<{ d: string; active: boolean }> = ({ d, active }) => (
+  <path d={d} fill={active ? '#ef4444' : '#ffffff'} stroke="#64748b" strokeWidth="1.15" />
+);
 
 const ToothGlyph: React.FC<{ item: PositionedTooth }> = ({ item }) => {
-  const plaque = item.tooth?.isMissing ? emptyPlaque : (item.tooth?.plaque ?? emptyPlaque);
+  const missing = Boolean(item.tooth?.isMissing);
+  const plaque = missing ? emptyPlaque : (item.tooth?.plaque ?? emptyPlaque);
   const r = item.radius;
-  const active = '#ef4444';
-  const inactive = '#ffffff';
-  const outline = item.tooth?.isMissing ? '#94a3b8' : '#334155';
-  const dimmed = !item.tooth || item.tooth.isMissing;
+  const inner = r * 0.42;
+  const dimmed = missing;
   const mesialOnRight = item.side === 'right';
-  const leftSurface = mesialOnRight ? plaque.distal : plaque.mesial;
-  const rightSurface = mesialOnRight ? plaque.mesial : plaque.distal;
-  const label = item.dentition === 'primary' ? primaryLabel(item.id) : String(item.id);
+  const leftActive = mesialOnRight ? plaque.distal : plaque.mesial;
+  const rightActive = mesialOnRight ? plaque.mesial : plaque.distal;
+  const point = (radius: number, degrees: number) => {
+    const radians = degrees * Math.PI / 180;
+    return { x: Math.cos(radians) * radius, y: Math.sin(radians) * radius };
+  };
+  const segment = (start: number, end: number) => {
+    const outerStart = point(r, start);
+    const outerEnd = point(r, end);
+    const innerEnd = point(inner, end);
+    const innerStart = point(inner, start);
+    return `M ${outerStart.x} ${outerStart.y} A ${r} ${r} 0 0 1 ${outerEnd.x} ${outerEnd.y} L ${innerEnd.x} ${innerEnd.y} A ${inner} ${inner} 0 0 0 ${innerStart.x} ${innerStart.y} Z`;
+  };
+  const top = segment(-135, -45);
+  const right = segment(-45, 45);
+  const bottom = segment(45, 135);
+  const left = segment(135, 225);
 
   return (
-    <g transform={`translate(${item.x} ${item.y}) rotate(${item.rotation})`} opacity={dimmed ? 0.45 : 1}>
-      <path d={`M ${-r} 0 A ${r} ${r} 0 0 1 ${r} 0 L 0 0 Z`} fill={plaque.buccal ? active : inactive} stroke={outline} strokeWidth="1.25" />
-      <path d={`M ${r} 0 A ${r} ${r} 0 0 1 ${-r} 0 L 0 0 Z`} fill={plaque.lingual ? active : inactive} stroke={outline} strokeWidth="1.25" />
-      <path d={`M 0 ${r} A ${r} ${r} 0 0 1 0 ${-r} L 0 0 Z`} fill={leftSurface ? active : inactive} stroke={outline} strokeWidth="1.25" />
-      <path d={`M 0 ${-r} A ${r} ${r} 0 0 1 0 ${r} L 0 0 Z`} fill={rightSurface ? active : inactive} stroke={outline} strokeWidth="1.25" />
-      <circle cx="0" cy="0" r={Math.max(4.5, r * 0.34)} fill="white" stroke={outline} strokeWidth="1" />
-      {item.tooth?.isMissing && <path d={`M ${-r * 0.6} ${-r * 0.6} L ${r * 0.6} ${r * 0.6} M ${r * 0.6} ${-r * 0.6} L ${-r * 0.6} ${r * 0.6}`} stroke="#64748b" strokeWidth="2" />}
-      <text
-        x="0"
-        y="0.5"
-        textAnchor="middle"
-        dominantBaseline="middle"
-        transform={`rotate(${-item.rotation})`}
-        fontSize={item.dentition === 'primary' ? 7.5 : 8.5}
-        fontWeight="700"
-        fill="#334155"
-      >
-        {label}
-      </text>
+    <g transform={`translate(${item.x} ${item.y}) rotate(${item.rotation})`} opacity={dimmed ? 0.38 : 1}>
+      <SurfaceSegment d={top} active={plaque.buccal} />
+      <SurfaceSegment d={right} active={rightActive} />
+      <SurfaceSegment d={bottom} active={plaque.lingual} />
+      <SurfaceSegment d={left} active={leftActive} />
+      <circle cx="0" cy="0" r={inner} fill="white" stroke="#64748b" strokeWidth="1.15" />
+      {missing && <path d={`M ${-r * 0.62} ${-r * 0.62} L ${r * 0.62} ${r * 0.62} M ${r * 0.62} ${-r * 0.62} L ${-r * 0.62} ${r * 0.62}`} stroke="#64748b" strokeWidth="1.7" />}
     </g>
   );
 };
 
-const PlaqueArchChart: React.FC<PlaqueArchChartProps> = ({ data }) => {
-  const teeth = useMemo(() => [
-    ...buildArch(data, 'upper', 'permanent'),
-    ...buildArch(data, 'upper', 'primary'),
-    ...buildArch(data, 'lower', 'permanent'),
-    ...buildArch(data, 'lower', 'primary'),
-  ], [data]);
+const ToothNumber: React.FC<{ item: PositionedTooth; jaw: Jaw }> = ({ item, jaw }) => {
+  const originY = jaw === 'upper' ? 286 : 292;
+  const dx = item.x - 220;
+  const dy = item.y - originY;
+  const length = Math.hypot(dx, dy) || 1;
+  const offset = item.radius + (item.dentition === 'primary' ? 9 : 11);
+  return (
+    <text x={item.x + dx / length * offset} y={item.y + dy / length * offset} textAnchor="middle" dominantBaseline="middle" fontSize="10.5" fontWeight="700" fill="#475569">
+      {item.dentition === 'primary' ? primaryLabel(item.id) : item.id}
+    </text>
+  );
+};
 
-  const stats = useMemo(() => {
-    let active = 0;
-    let available = 0;
-    Object.values(data).flat().forEach(tooth => {
-      if (tooth.isMissing) return;
-      available += 4;
-      active += Number(tooth.plaque.buccal);
-      active += Number(tooth.plaque.lingual);
-      active += Number(tooth.plaque.mesial);
-      active += Number(tooth.plaque.distal);
-    });
-    return available ? ((active / available) * 100).toFixed(1) : '0.0';
-  }, [data]);
+const QuadrantLabel: React.FC<{ x: number; y: number; line1: string; line2: string }> = ({ x, y, line1, line2 }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <rect x="-13" y="-22" width="26" height="44" rx="12" fill="white" stroke="#94a3b8" strokeWidth="1.2" />
+    <text x="0" y="-6" textAnchor="middle" fontSize="10" fontWeight="700" fill="#475569">{line1}</text>
+    <text x="0" y="10" textAnchor="middle" fontSize="10" fontWeight="700" fill="#475569">{line2}</text>
+  </g>
+);
+
+const PlaqueArchChart: React.FC<PlaqueArchChartProps> = ({ data }) => {
+  const teeth = useMemo(() => ({
+    upperPermanent: makePositionedTeeth(data, upperPermanent, 'upper', 'permanent'),
+    upperPrimary: makePositionedTeeth(data, upperPrimary, 'upper', 'primary'),
+    lowerPrimary: makePositionedTeeth(data, lowerPrimary, 'lower', 'primary'),
+    lowerPermanent: makePositionedTeeth(data, lowerPermanent, 'lower', 'permanent'),
+  }), [data]);
+  const allTeeth = [...teeth.upperPermanent, ...teeth.upperPrimary, ...teeth.lowerPrimary, ...teeth.lowerPermanent];
 
   return (
-    <section className="w-full bg-white border-2 border-slate-800 p-4 print:break-inside-avoid" aria-label="プラーク全顎歯列図">
-      <div className="flex items-end justify-between border-b border-slate-300 pb-2 mb-2">
-        <div>
-          <h2 className="text-lg font-black text-slate-900">プラーク全顎歯列図</h2>
-          <p className="text-[11px] font-bold text-slate-500">永久歯（外側）／乳歯（内側）・1歯4面</p>
-        </div>
-        <div className="text-sm font-black text-slate-800">PCR {stats}%</div>
-      </div>
-      <svg viewBox="0 0 600 600" className="w-full h-auto max-h-[600px]" role="img" aria-label="赤色でプラーク付着面を示した永久歯と乳歯の歯列図">
-        <rect width="600" height="600" fill="white" />
-        <text x="300" y="25" textAnchor="middle" fontSize="13" fontWeight="700" fill="#475569">上顎</text>
-        <text x="300" y="582" textAnchor="middle" fontSize="13" fontWeight="700" fill="#475569">下顎</text>
-        <text x="25" y="300" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">右</text>
-        <text x="575" y="300" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">左</text>
-        <line x1="300" y1="34" x2="300" y2="565" stroke="#cbd5e1" strokeWidth="1" strokeDasharray="4 5" />
-        <line x1="52" y1="300" x2="548" y2="300" stroke="#e2e8f0" strokeWidth="1" />
-        <text x="300" y="288" textAnchor="middle" fontSize="10" fontWeight="700" fill="#94a3b8">永久歯</text>
-        <text x="300" y="313" textAnchor="middle" fontSize="10" fontWeight="700" fill="#94a3b8">乳歯</text>
-        {teeth.map(item => <ToothGlyph key={item.key} item={item} />)}
+    <div className="w-full bg-white print:break-inside-avoid" aria-label="プラーク全顎歯列図">
+      <svg viewBox="0 0 440 578" className="w-full h-auto max-h-[720px]" role="img" aria-label="見本形式の永久歯と乳歯のプラーク歯列図">
+        <rect width="440" height="578" fill="white" />
+        {allTeeth.map(item => <ToothGlyph key={item.key} item={item} />)}
+        {teeth.upperPermanent.map(item => <ToothNumber key={`number-${item.key}`} item={item} jaw="upper" />)}
+        {teeth.upperPrimary.map(item => <ToothNumber key={`number-${item.key}`} item={item} jaw="upper" />)}
+        {teeth.lowerPrimary.map(item => <ToothNumber key={`number-${item.key}`} item={item} jaw="lower" />)}
+        {teeth.lowerPermanent.map(item => <ToothNumber key={`number-${item.key}`} item={item} jaw="lower" />)}
+        <text x="220" y="18" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">上</text>
+        <text x="220" y="566" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">下</text>
+        <text x="18" y="291" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">右</text>
+        <text x="422" y="291" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">左</text>
+        <text x="220" y="291" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">（　　　）本</text>
+        <QuadrantLabel x={38} y={78} line1="右" line2="上" />
+        <QuadrantLabel x={402} y={78} line1="左" line2="上" />
+        <QuadrantLabel x={38} y={500} line1="右" line2="下" />
+        <QuadrantLabel x={402} y={500} line1="左" line2="下" />
       </svg>
-      <div className="mt-2 flex items-center justify-center gap-5 text-[10px] font-bold text-slate-600">
-        <span className="flex items-center gap-1"><span className="w-3 h-3 border border-slate-500 bg-red-500" />プラークあり</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-3 border border-slate-500 bg-white" />プラークなし</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-3 border border-slate-400 bg-slate-200" />欠損・対象外</span>
-      </div>
-    </section>
+    </div>
   );
 };
 
