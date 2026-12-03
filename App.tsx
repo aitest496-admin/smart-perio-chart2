@@ -1917,17 +1917,21 @@ const App: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="w-full max-w-[1100px] mx-auto px-2 py-1 flex flex-wrap items-center justify-between gap-1.5">
-                    {/* Left Group */}
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <div className="w-full max-w-[1100px] mx-auto px-2 py-1 flex flex-wrap items-start gap-2">
+                    {/* Method / quadrant navigation */}
+                    <div className="flex items-center gap-2 shrink-0">
                         <MethodSelector current={measurementMethod} onChange={(m) => { setMeasurementMethod(m); if (m !== '6-point') setIsPisaPreview(false); }} />
                         <div className={`shrink-0 ${measurementMethod === '1-point' || isPreviewMode || isCompareMode ? 'hidden' : 'block'}`}>
                             <MiniMap current={currentQuadrant} onSelect={setCurrentQuadrant} />
                         </div>
-                        {!isPreviewMode && !isCompareMode && (
-                            <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-xs font-black text-slate-600 whitespace-nowrap">一括入力</span>
-                                <div className="flex items-center gap-1">
+                    </div>
+
+                    {/* Edit controls: on iPad portrait this becomes a dedicated full-width row. */}
+                    {!isPreviewMode && !isCompareMode && (
+                        <div className="flex flex-1 basis-[620px] items-start justify-between gap-2 min-w-0">
+                            <div className="flex flex-col gap-1 min-w-0">
+                                <span className="text-xs font-black text-slate-600 whitespace-nowrap leading-none">一括入力</span>
+                                <div className="flex items-center gap-1 flex-wrap">
                                     {([1, 2, 3, 4, 5] as const).map(value => (
                                         <button
                                             key={value}
@@ -1944,10 +1948,41 @@ const App: React.FC = () => {
                                     <button onPointerDown={() => handleBulkToggleMeasurement('pus')} className="h-9 px-2 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-black shadow-sm hover:bg-slate-100 hover:border-slate-300 active:scale-95 transition-all" title="全顎の排膿をON/OFF">排膿</button>
                                 </div>
                             </div>
-                        )}
-                    </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex items-start gap-1.5 shrink-0">
+                                <div className="flex flex-col gap-1 bg-teal-50 border border-teal-200 rounded-lg px-1.5 py-1 shadow-sm">
+                                    <span className="text-xs font-black text-teal-700 leading-none">歯牙状態</span>
+                                    <div className="flex items-center gap-1">
+                                        <WithTooltip label="全顎欠損" showLabels={showLabels}>
+                                            <button onPointerDown={() => handleBulkStatusChange('all_missing')} className="h-7 px-2 text-[11px] font-black bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition-colors">欠損</button>
+                                        </WithTooltip>
+                                        <WithTooltip label="全顎乳歯" showLabels={showLabels}>
+                                            <button onPointerDown={() => handleBulkStatusChange('all_primary')} className="h-7 px-2 text-[11px] font-black bg-white text-green-600 border border-slate-200 rounded-lg hover:bg-green-50 shadow-sm transition-colors">乳歯</button>
+                                        </WithTooltip>
+                                        <WithTooltip label="全て永久歯に戻す" showLabels={showLabels}>
+                                            <button onPointerDown={() => handleBulkStatusChange('reset')} className="h-7 px-2 text-[11px] font-black bg-white text-teal-600 border border-slate-200 rounded-lg hover:bg-teal-50 shadow-sm transition-colors">解除</button>
+                                        </WithTooltip>
+                                    </div>
+                                </div>
+                                <WithTooltip label="保存" showLabels={showLabels}>
+                                    <button className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-slate-800 hover:text-blue-600 flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-all text-xs font-black" onPointerDown={() => handleSave()}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>
+                                        保存
+                                    </button>
+                                </WithTooltip>
+                                <WithTooltip label="リセット / 削除" showLabels={showLabels}>
+                                    <button className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-red-600 hover:bg-red-50 flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-all text-xs font-black" onPointerDown={() => setIsDeleteModalOpen(true)}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12M10 11v5m4-5v5" /></svg>
+                                        削除
+                                    </button>
+                                </WithTooltip>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Preview-only controls. Charts/comparison are reached through Preview. */}
+                    {(isPreviewMode || isCompareMode) && (
+                    <div className="flex flex-1 items-center justify-end gap-1.5 shrink-0">
                         {(isPreviewMode || isCompareMode) && (
                             <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5 shadow-sm h-9">
                                 <button onPointerDown={handleZoomOut} className="w-8 h-full flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded active:bg-slate-200 transition-colors font-bold text-lg leading-none pb-1" title="縮小">−</button>
@@ -1973,41 +2008,8 @@ const App: React.FC = () => {
                             </WithTooltip>
                             {isPreviewMode && measurementMethod === '6-point' && <button onClick={() => { setIsHistoryPreview(false); setIsPisaPreview(true); setIsCompareMode(false); setCompareTargetDates([]); }} aria-pressed={!isHistoryPreview && isPisaPreview} className={`px-3 h-8 rounded-md text-xs font-bold transition-colors ${!isHistoryPreview && isPisaPreview ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-blue-50'}`}>PISA</button>}
                         </div>
-                        {/* Bulk Status (Edit Mode only) */}
-                        {!isPreviewMode && !isCompareMode && (
-                            <div className="flex flex-col gap-1 bg-teal-50 border border-teal-200 rounded-lg px-1.5 py-1 shadow-sm">
-                                <span className="text-xs font-black text-teal-700 leading-none">歯牙状態</span>
-                                <div className="flex items-center gap-1.5">
-                                <WithTooltip label="全顎欠損" showLabels={showLabels}>
-                                    <button onPointerDown={() => handleBulkStatusChange('all_missing')} className="h-7 px-2 text-[11px] font-black bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition-colors">欠損</button>
-                                </WithTooltip>
-                                <WithTooltip label="全顎乳歯" showLabels={showLabels}>
-                                    <button onPointerDown={() => handleBulkStatusChange('all_primary')} className="h-7 px-2 text-[11px] font-black bg-white text-green-600 border border-slate-200 rounded-lg hover:bg-green-50 shadow-sm transition-colors">乳歯</button>
-                                </WithTooltip>
-                                <WithTooltip label="全て永久歯に戻す" showLabels={showLabels}>
-                                    <button onPointerDown={() => handleBulkStatusChange('reset')} className="h-7 px-2 text-[11px] font-black bg-white text-teal-600 border border-slate-200 rounded-lg hover:bg-teal-50 shadow-sm transition-colors">解除</button>
-                                </WithTooltip>
-                                </div>
-                            </div>
-                        )}
-                        {!isPreviewMode && (
-                            <WithTooltip label="保存" showLabels={showLabels}>
-                                <button className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-slate-800 hover:text-blue-600 flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-all text-xs font-black" onPointerDown={() => handleSave()}>
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>
-                                    保存
-                                </button>
-                            </WithTooltip>
-                        )}
-
-                        {!isPreviewMode && (
-                            <WithTooltip label="リセット / 削除" showLabels={showLabels}>
-                                <button className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-red-600 hover:bg-red-50 flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-all text-xs font-black" onPointerDown={() => setIsDeleteModalOpen(true)}>
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12M10 11v5m4-5v5" /></svg>
-                                    削除
-                                </button>
-                            </WithTooltip>
-                        )}
                     </div>
+                    )}
                 </div>
             </header>
 
