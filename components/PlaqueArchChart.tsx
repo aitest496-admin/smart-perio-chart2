@@ -13,6 +13,7 @@ interface ChartPosition { x: number; y: number; id: number; side: Side }
 interface PositionedTooth extends ChartPosition {
   key: string;
   tooth?: ToothData;
+  jaw: Jaw;
   rotation: number;
   radius: number;
   dentition: Dentition;
@@ -76,7 +77,7 @@ const makePositionedTeeth = (data: PlaqueArchChartProps['data'], positions: Char
     const tooth = dentition === 'primary' ? (source?.isPrimary ? source : undefined) : (!source?.isPrimary ? source : undefined);
     const originY = jaw === 'upper' ? 286 : 292;
     const outwardAngle = Math.atan2(position.y - originY, position.x - 220) * 180 / Math.PI;
-    return { ...position, key: `${jaw}-${dentition}-${position.side}-${position.id}`, tooth, dentition, radius: toothRadius(position.id, dentition), rotation: outwardAngle + 90 };
+    return { ...position, key: `${jaw}-${dentition}-${position.side}-${position.id}`, tooth, jaw, dentition, radius: toothRadius(position.id, dentition), rotation: outwardAngle + 90 };
   });
 
 const SurfaceSegment: React.FC<{ d: string; active: boolean }> = ({ d, active }) => (
@@ -89,7 +90,11 @@ const ToothGlyph: React.FC<{ item: PositionedTooth }> = ({ item }) => {
   const r = item.radius;
   const inner = r * 0.42;
   const dimmed = missing;
-  const mesialOnRight = item.side === 'right';
+  // Rotating the lower arch by roughly 180° reverses the local left/right
+  // sectors. Keep mesial directed toward the center line in both jaws.
+  const mesialOnRight = item.jaw === 'upper'
+    ? item.side === 'right'
+    : item.side === 'left';
   const leftActive = mesialOnRight ? plaque.distal : plaque.mesial;
   const rightActive = mesialOnRight ? plaque.mesial : plaque.distal;
   const point = (radius: number, degrees: number) => {
