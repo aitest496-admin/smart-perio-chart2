@@ -1917,7 +1917,7 @@ const App: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="w-full max-w-[1100px] mx-auto px-2 py-1 flex flex-wrap items-start gap-2">
+                <div className="w-full max-w-[1100px] mx-auto px-2 py-1 flex flex-wrap max-[900px]:flex-nowrap items-start gap-2">
                     {/* Method / quadrant navigation */}
                     <div className="flex items-center gap-2 shrink-0">
                         <MethodSelector current={measurementMethod} onChange={(m) => { setMeasurementMethod(m); if (m !== '6-point') setIsPisaPreview(false); }} />
@@ -1928,51 +1928,51 @@ const App: React.FC = () => {
 
                     {/* Edit controls: on iPad portrait this becomes a dedicated full-width row. */}
                     {!isPreviewMode && !isCompareMode && (
-                        <div className="flex flex-1 basis-[620px] items-start justify-between gap-2 min-w-0">
+                        <div className="flex flex-1 basis-[620px] max-[900px]:basis-auto items-start justify-between gap-2 max-[900px]:gap-1 min-w-0">
                             <div className="flex flex-col gap-1 min-w-0">
                                 <span className="text-xs font-black text-slate-600 whitespace-nowrap leading-none">一括入力</span>
-                                <div className="flex items-center gap-1 flex-wrap">
+                                <div className="flex items-center gap-1 max-[900px]:gap-0.5 flex-nowrap">
                                     {([1, 2, 3, 4, 5] as const).map(value => (
                                         <button
                                             key={value}
                                             onPointerDown={() => handleBulkPocketDepth(value)}
-                                            className="h-9 w-9 rounded-lg bg-white border border-slate-200 text-slate-800 text-base font-black shadow-sm hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 active:scale-95 transition-all"
+                                            className="h-9 w-9 max-[900px]:w-8 rounded-lg bg-white border border-slate-200 text-slate-800 text-base font-black shadow-sm hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 active:scale-95 transition-all"
                                             title={`全顎のポケットに${value}mmを入力`}
                                         >
                                             {value}
                                         </button>
                                     ))}
                                     <div className="w-px h-7 bg-slate-200 mx-0.5" />
-                                    <button onPointerDown={() => handleBulkToggleMeasurement('plaque')} className="h-9 px-2 rounded-lg bg-white border border-slate-200 text-rose-600 text-xs font-black shadow-sm hover:bg-rose-50 hover:border-rose-200 active:scale-95 transition-all" title="全顎のプラークをON/OFF">プラーク</button>
-                                    <button onPointerDown={() => handleBulkToggleMeasurement('bleeding')} className="h-9 px-2 rounded-lg bg-white border border-slate-200 text-red-600 text-xs font-black shadow-sm hover:bg-red-50 hover:border-red-200 active:scale-95 transition-all" title="全顎の出血をON/OFF">出血</button>
-                                    <button onPointerDown={() => handleBulkToggleMeasurement('pus')} className="h-9 px-2 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-black shadow-sm hover:bg-slate-100 hover:border-slate-300 active:scale-95 transition-all" title="全顎の排膿をON/OFF">排膿</button>
+                                    <button onPointerDown={() => handleBulkToggleMeasurement('plaque')} className="h-9 px-2 max-[900px]:px-1.5 rounded-lg bg-white border border-slate-200 text-rose-600 text-xs font-black shadow-sm hover:bg-rose-50 hover:border-rose-200 active:scale-95 transition-all" title="全顎のプラークをON/OFF">プラーク</button>
+                                    <button onPointerDown={() => handleBulkToggleMeasurement('bleeding')} className="h-9 px-2 max-[900px]:px-1.5 rounded-lg bg-white border border-slate-200 text-red-600 text-xs font-black shadow-sm hover:bg-red-50 hover:border-red-200 active:scale-95 transition-all" title="全顎の出血をON/OFF">出血</button>
+                                    <button onPointerDown={() => handleBulkToggleMeasurement('pus')} className="h-9 px-2 max-[900px]:px-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-black shadow-sm hover:bg-slate-100 hover:border-slate-300 active:scale-95 transition-all" title="全顎の排膿をON/OFF">排膿</button>
                                 </div>
                             </div>
 
-                            <div className="flex items-start gap-1.5 shrink-0">
-                                <div className="flex flex-col gap-1 bg-teal-50 border border-teal-200 rounded-lg px-1.5 py-1 shadow-sm">
+                            <div className="flex items-start gap-1.5 max-[900px]:gap-1 shrink-0">
+                                <div className="flex flex-col gap-1 bg-teal-50 border border-teal-200 rounded-lg px-1.5 max-[900px]:px-1 py-1 shadow-sm">
                                     <span className="text-xs font-black text-teal-700 leading-none">歯牙状態</span>
                                     <div className="flex items-center gap-1">
                                         <WithTooltip label="全顎欠損" showLabels={showLabels}>
-                                            <button onPointerDown={() => handleBulkStatusChange('all_missing')} className="h-7 px-2 text-[11px] font-black bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition-colors">欠損</button>
+                                            <button onPointerDown={() => handleBulkStatusChange('all_missing')} className="h-7 px-2 max-[900px]:px-1.5 text-[11px] font-black bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition-colors">欠損</button>
                                         </WithTooltip>
                                         <WithTooltip label="全顎乳歯" showLabels={showLabels}>
-                                            <button onPointerDown={() => handleBulkStatusChange('all_primary')} className="h-7 px-2 text-[11px] font-black bg-white text-green-600 border border-slate-200 rounded-lg hover:bg-green-50 shadow-sm transition-colors">乳歯</button>
+                                            <button onPointerDown={() => handleBulkStatusChange('all_primary')} className="h-7 px-2 max-[900px]:px-1.5 text-[11px] font-black bg-white text-green-600 border border-slate-200 rounded-lg hover:bg-green-50 shadow-sm transition-colors">乳歯</button>
                                         </WithTooltip>
                                         <WithTooltip label="全て永久歯に戻す" showLabels={showLabels}>
-                                            <button onPointerDown={() => handleBulkStatusChange('reset')} className="h-7 px-2 text-[11px] font-black bg-white text-teal-600 border border-slate-200 rounded-lg hover:bg-teal-50 shadow-sm transition-colors">解除</button>
+                                            <button onPointerDown={() => handleBulkStatusChange('reset')} className="h-7 px-2 max-[900px]:px-1.5 text-[11px] font-black bg-white text-teal-600 border border-slate-200 rounded-lg hover:bg-teal-50 shadow-sm transition-colors">解除</button>
                                         </WithTooltip>
                                     </div>
                                 </div>
                                 <WithTooltip label="保存" showLabels={showLabels}>
                                     <button className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-slate-800 hover:text-blue-600 flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-all text-xs font-black" onPointerDown={() => handleSave()}>
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5 max-[900px]:hidden"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>
                                         保存
                                     </button>
                                 </WithTooltip>
                                 <WithTooltip label="リセット / 削除" showLabels={showLabels}>
                                     <button className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-red-600 hover:bg-red-50 flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-all text-xs font-black" onPointerDown={() => setIsDeleteModalOpen(true)}>
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12M10 11v5m4-5v5" /></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5 max-[900px]:hidden"><path strokeLinecap="round" strokeLinejoin="round" d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12M10 11v5m4-5v5" /></svg>
                                         削除
                                     </button>
                                 </WithTooltip>
