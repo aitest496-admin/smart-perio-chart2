@@ -25,7 +25,13 @@ const Tooth: React.FC<ToothProps> = ({ data, lowerData, onUpdate, onUpdateLower,
   const handlePlaqueChange = (surface: Surface, isActive: boolean) => {
     onUpdate({
       ...data,
-      plaque: { ...data.plaque, [surface]: isActive }
+      plaque: {
+        ...data.plaque,
+        [surface]: isActive,
+        // The center indicates that every surface was selected together.
+        // Clearing any individual surface must clear that indicator as well.
+        ...(!isActive ? { occlusal: false } : {})
+      }
     });
   };
 
@@ -218,7 +224,14 @@ const Tooth: React.FC<ToothProps> = ({ data, lowerData, onUpdate, onUpdateLower,
     };
 
     const handleLowerPlaqueChange = (surface: Surface, isActive: boolean) => {
-      onUpdateLower({ ...lowerData, plaque: { ...lowerData.plaque, [surface]: isActive } });
+      onUpdateLower({
+        ...lowerData,
+        plaque: {
+          ...lowerData.plaque,
+          [surface]: isActive,
+          ...(!isActive ? { occlusal: false } : {})
+        }
+      });
     };
 
     const handleLowerMobilitySelect = (value: 1 | 2 | 3) => {
