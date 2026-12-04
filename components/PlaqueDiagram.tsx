@@ -54,10 +54,10 @@ const PlaqueDiagram: React.FC<PlaqueDiagramProps> = ({ value, onChange, onToggle
             {/* Right - Distal */}
             <path d="M100 0 L100 100 L50 50 Z" {...getPathProps(Surface.Distal)} />
             
-            {/* Center - Occlusal/ToggleAll - Invisible touch target unless active */}
+            {/* Keep the all-surfaces touch target invisible in every state. */}
             <circle 
                 cx="50" cy="50" r="14"
-                className={`${value.occlusal ? 'fill-[#ff0000]' : 'fill-transparent hover:fill-slate-200/30'} stroke-none touch-none cursor-pointer`}
+                className="fill-transparent stroke-none touch-none cursor-pointer"
                 onPointerDown={(e) => { e.stopPropagation(); onToggleAll(); }}
             />
           </svg>
