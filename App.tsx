@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Tooth from './components/Tooth';
 import DentalChartPrintView from './components/SixPointPrintView';
 import PisaPreview from './components/PisaPreview';
+import PlaqueArchChart from './components/PlaqueArchChart';
+import CopyablePreview from './components/CopyablePreview';
 import HistoryMockPreview from './components/HistoryMockPreview';
 import { ToothData, MeasurementMethod } from './types';
 import { DentalDB, ExaminerRecord } from './services/db';
@@ -443,6 +445,7 @@ const App: React.FC = () => {
     // Preview Mode State
     const [isPreviewMode, setIsPreviewMode] = useState(false);
     const [isPisaPreview, setIsPisaPreview] = useState(false); // PISA Preview toggle
+    const [isArchPreview, setIsArchPreview] = useState(false);
     const [isHistoryPreview, setIsHistoryPreview] = useState(false);
     const [pendingPreviewView, setPendingPreviewView] = useState<'chart' | 'history' | 'compare'>('chart');
     const [showFurcation, setShowFurcation] = useState(false); // Global Furcation involvement visibility state
@@ -667,6 +670,7 @@ const App: React.FC = () => {
     };
 
     const activatePreviewView = (view: 'chart' | 'history' | 'compare') => {
+        setIsArchPreview(false);
         setIsPreviewMode(true);
         setIsHistoryPreview(view === 'history');
         setIsPisaPreview(false);
@@ -1552,6 +1556,16 @@ const App: React.FC = () => {
     // Render content based on mode and method
     const renderContent = () => {
         if (isPreviewMode) {
+            if (isArchPreview) {
+                return <div className="mx-auto w-full max-w-[760px] p-3 print:p-0">
+                    <CopyablePreview label="歯式・歯列弓">
+                        <div className="p-4">
+                            <div className="mb-2 flex justify-between border-b border-slate-300 pb-2 text-sm font-bold"><span>プラーク歯式・歯列弓</span><span>{selectedDate.replace(/-/g, '/')}</span></div>
+                            <PlaqueArchChart data={allTeethData[measurementMethod]} />
+                        </div>
+                    </CopyablePreview>
+                </div>;
+            }
             if (isHistoryPreview) {
                 return <HistoryMockPreview zoomLevel={zoomLevel} />;
             }
@@ -1596,19 +1610,7 @@ const App: React.FC = () => {
                                     <span>根分岐部病変を表示する</span>
                                 </label>
                             )}
-                            <button
-                                onPointerDown={handleCopyPreviewImage}
-                                disabled={isCopyingPreview}
-                                className="flex items-center gap-1.5 text-sm font-bold text-white bg-indigo-600 px-3 py-1.5 rounded-lg border border-indigo-700 shadow-sm hover:bg-indigo-700 active:scale-95 disabled:bg-indigo-300 disabled:border-indigo-300 disabled:active:scale-100 transition-all"
-                                title="プレビュー表を画像としてコピー"
-                                aria-label="プレビュー表を画像としてコピー"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.4} stroke="currentColor" className="w-4 h-4">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 7.5V6A2.25 2.25 0 0 1 10.5 3.75h7.5A2.25 2.25 0 0 1 20.25 6v7.5A2.25 2.25 0 0 1 18 15.75h-1.5" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 10.5A2.25 2.25 0 0 1 6 8.25h7.5a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-7.5Z" />
-                                </svg>
-                                <span>{isCopyingPreview ? 'コピー中' : '画像をコピー'}</span>
-                            </button>
+
                         </div>
                     )}
                     {/* Wrapper for scrolling: ensure min dimensions based on scaled content */}
@@ -1630,6 +1632,7 @@ const App: React.FC = () => {
                             }}
                         >
                             {/* Main Chart or PISA Preview */}
+                            <CopyablePreview label={isPisaPreview ? 'PISA' : '検査表'}>
                             <div className="bg-white shadow-xl print:shadow-none w-full">
                                 {isPisaPreview ? (
                                     <PisaPreview
@@ -1651,6 +1654,7 @@ const App: React.FC = () => {
                                 )}
                             </div>
 
+                            </CopyablePreview>
                             {/* Comparison Charts */}
                             {isCompareMode && compareTargetDates.map(date => {
                                 // record contains data and examiner info
@@ -1677,6 +1681,7 @@ const App: React.FC = () => {
                                         </div>
 
                                         {/* Comparison Chart Body */}
+                                        <CopyablePreview label={`検査表-${date}`}>
                                         <div className="bg-white shadow-xl border-[6px] border-indigo-200 print:shadow-none print:border-2 print:border-slate-300">
                                             {isPisaPreview ? (
                                                 <PisaPreview
@@ -1697,6 +1702,7 @@ const App: React.FC = () => {
                                                 />
                                             )}
                                         </div>
+                                        </CopyablePreview>
                                     </div>
                                 );
                             })}
@@ -1906,7 +1912,7 @@ const App: React.FC = () => {
                         )}
                         <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 h-9" role="group" aria-label="表示切り替え">
                             <WithTooltip label="チャート" showLabels={showLabels}>
-                                <button onClick={() => requestPreviewView('chart')} title="チャート" aria-label="チャート" aria-pressed={isPreviewMode && !isHistoryPreview && !isPisaPreview && !isCompareMode} className={`w-9 h-8 rounded-md flex items-center justify-center transition-colors ${isPreviewMode && !isHistoryPreview && !isPisaPreview && !isCompareMode ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-blue-50'}`}>
+                                <button onClick={() => requestPreviewView('chart')} title="チャート" aria-label="チャート" aria-pressed={isPreviewMode && !isArchPreview && !isHistoryPreview && !isPisaPreview && !isCompareMode} className={`w-9 h-8 rounded-md flex items-center justify-center transition-colors ${isPreviewMode && !isArchPreview && !isHistoryPreview && !isPisaPreview && !isCompareMode ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-blue-50'}`}>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M9 4v16M15 4v16" /></svg>
                                 </button>
                             </WithTooltip>
@@ -1920,7 +1926,8 @@ const App: React.FC = () => {
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2" /><path d="M9 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-4" strokeLinecap="round" /></svg>
                                 </button>
                             </WithTooltip>
-                            {isPreviewMode && measurementMethod === '6-point' && <button onClick={() => { setIsHistoryPreview(false); setIsPisaPreview(true); setIsCompareMode(false); setCompareTargetDates([]); }} aria-pressed={!isHistoryPreview && isPisaPreview} className={`px-3 h-8 rounded-md text-xs font-bold transition-colors ${!isHistoryPreview && isPisaPreview ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-blue-50'}`}>PISA</button>}
+                            <button onClick={() => { setIsArchPreview(true); setIsHistoryPreview(false); setIsPisaPreview(false); setIsCompareMode(false); setCompareTargetDates([]); }} aria-pressed={isArchPreview} className={`h-9 px-3 rounded-md text-xs font-bold ${isArchPreview ? 'bg-blue-600 text-white' : 'bg-white text-slate-600'}`}>歯式</button>
+                            {isPreviewMode && measurementMethod === '6-point' && <button onClick={() => { setIsHistoryPreview(false); setIsPisaPreview(true); setIsArchPreview(false); setIsCompareMode(false); setCompareTargetDates([]); }} aria-pressed={!isHistoryPreview && isPisaPreview} className={`px-3 h-8 rounded-md text-xs font-bold transition-colors ${!isHistoryPreview && isPisaPreview ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-blue-50'}`}>PISA</button>}
                         </div>
                     </div>
                     )}
