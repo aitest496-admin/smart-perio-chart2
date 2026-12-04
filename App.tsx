@@ -7,6 +7,7 @@ import { ToothData, MeasurementMethod } from './types';
 import { DentalDB, ExaminerRecord } from './services/db';
 import CalendarModal from './components/CalendarModal';
 import PatientSummary from './components/PatientSummary';
+import HeaderMenu, { closeHeaderMenu } from './components/HeaderMenu';
 import FitInputContent from './components/FitInputContent';
 import ExaminerModal, { Examiner, NONE_EXAMINER_ID } from './components/ExaminerModal';
 
@@ -1845,148 +1846,53 @@ const App: React.FC = () => {
             {/* Toast Notification */}
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-            {/* Header - Compact (Hidden on print) */}
-            <header className="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50 shrink-0 print:hidden">
-                <div className="w-full max-w-[1100px] mx-auto px-2 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100">
+            {/* Two fixed rows: patient/exam information, then input actions. */}
+            <header className="bg-white border-b border-slate-200 shrink-0 z-50 print:hidden" data-compact-header>
+                <div className="max-w-[1200px] mx-auto px-2 h-[52px] flex items-center justify-between gap-2 border-b border-slate-100 whitespace-nowrap">
                     <PatientSummary patient={{ number: '000000001', kana: 'ヨシダ タロウ', name: '吉田 太郎', birthDate: '1975-01-01' }} />
-
-                    <div className="flex flex-wrap items-center gap-1.5 justify-center flex-1 min-w-0">
-                        <button
-                            onPointerDown={() => !isPreviewMode && !isCompareMode && setIsCalendarOpen(true)}
-                            disabled={isPreviewMode || isCompareMode}
-                            className={`h-9 bg-white border border-slate-200 rounded-lg px-2 text-sm font-black text-slate-800 shadow-sm flex items-center gap-1.5 hover:bg-slate-50 active:bg-slate-100 transition-colors ${isPreviewMode || isCompareMode ? 'opacity-70 pointer-events-none' : ''}`}
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-4 h-4 text-slate-700">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
-                            </svg>
-                            {selectedDate.replace(/-/g, '/')}
-                        </button>
-
-                        {!isPreviewMode && !isCompareMode && (
-                            <button
-                                onPointerDown={handleLoadLatestHistory}
-                                className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-slate-800 shadow-sm active:scale-95 transition-all flex items-center gap-1.5 text-sm font-black"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                                </svg>
-                                履歴
-                            </button>
-                        )}
-
-                        {!isPreviewMode && !isCompareMode && (
-                            <div className={`
-                                h-9 flex items-center gap-1.5 px-2 rounded-lg border shadow-sm transition-all duration-300
-                                ${totalMinutes >= 15 
-                                    ? 'bg-white border-slate-200' 
-                                    : 'bg-orange-50 border-orange-200 animate-pulse-slow'}
-                            `}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4 text-slate-800">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                                </svg>
-                                <button onPointerDown={handleNowClick} className="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-bold text-slate-700 shadow-sm active:scale-95 transition-all">今</button>
-                                <input type="time" value={startTime} onChange={(e) => handleStartTimeChange(e.target.value)} className="bg-transparent border-none focus:ring-0 text-sm font-black text-slate-800 w-[62px] text-center p-0" />
-                                <span className="text-slate-500 text-base font-black">〜</span>
-                                <input type="time" value={endTime} onChange={(e) => handleEndTimeChange(e.target.value)} className="bg-transparent border-none focus:ring-0 text-sm font-black text-slate-800 w-[62px] text-center p-0" />
-                                <span className={`text-sm font-black ${totalMinutes < 15 ? 'text-orange-700' : 'text-slate-800'}`}>{totalMinutes}分</span>
-                                <button onPointerDown={handleAdd5Min} className="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md shadow-sm text-blue-600 text-sm font-black hover:bg-blue-50 active:scale-95 transition-all">+5分</button>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button onClick={() => setIsCalendarOpen(true)} disabled={isPreviewMode || isCompareMode} aria-label="検査日" className="h-11 px-2 rounded-lg border border-slate-200 text-xs font-bold disabled:opacity-60">{selectedDate.replace(/-/g, '/')} ▾</button>
+                        {!isPreviewMode && <button onClick={handleLoadLatestHistory} className="h-11 px-2 rounded-lg border border-slate-200 text-xs font-bold" title="過去の検査結果を今日の入力に取り込む">履歴取込</button>}
+                        {!isPreviewMode && <HeaderMenu name="診療時間" label={<span className={totalMinutes < 15 ? 'text-orange-700' : ''}>{startTime}〜{endTime} <span className="ml-1">{totalMinutes}分</span></span>} align="right">
+                            <div className="w-60 space-y-3 p-2">
+                                <label className="flex items-center justify-between gap-2">開始 <input aria-label="開始時間" type="time" value={startTime} onChange={e => handleStartTimeChange(e.target.value)} className="h-11 border border-slate-200 rounded px-2" /></label>
+                                <label className="flex items-center justify-between gap-2">終了 <input aria-label="終了時間" type="time" value={endTime} onChange={e => handleEndTimeChange(e.target.value)} className="h-11 border border-slate-200 rounded px-2" /></label>
+                                <div className="flex gap-2"><button onClick={handleNowClick} className="h-11 flex-1 rounded-lg bg-slate-100 font-bold">今から</button><button onClick={handleAdd5Min} className="h-11 flex-1 rounded-lg bg-blue-50 text-blue-700 font-bold">＋5分</button></div>
                             </div>
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-1.5 justify-end min-w-[84px]">
-                        <WithTooltip label={isPreviewMode ? "閉じる" : "プレビュー"} showLabels={showLabels}>
-                            <button
-                                className={`w-9 h-9 border rounded-lg shadow-sm active:scale-95 transition-all flex items-center justify-center ${isPreviewMode ? 'bg-slate-800 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-200'}`}
-                                onPointerDown={() => {
-                                    if (isPreviewMode) {
-                                        setIsPreviewMode(false); setIsPisaPreview(false); setIsHistoryPreview(false); setShowFurcation(false); setPreviewPlaqueMode('all'); setIsCompareMode(false); setCompareTargetDates([]); setZoomLevel(0.7); setPreviewContentHeight(0);
-                                    } else {
-                                        requestPreviewView('chart');
-                                    }
-                                }}
-                            >
-                                {isPreviewMode ? (
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                                ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.4} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
-                                )}
-                            </button>
-                        </WithTooltip>
-
-                        <WithTooltip label={`実施者: ${selectedExaminer.name}`} showLabels={showLabels}>
-                            <button
-                                onPointerDown={() => setIsExaminerModalOpen(true)}
-                                className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-black text-xs shadow-md active:scale-95 transition-all border-2 border-white ${selectedExaminer.color}`}
-                            >
-                                {getExaminerShortLabel(selectedExaminer)}
-                            </button>
-                        </WithTooltip>
+                        </HeaderMenu>}
+                        <button onClick={() => setIsExaminerModalOpen(true)} aria-label={`実施者: ${selectedExaminer.name}`} title={`実施者: ${selectedExaminer.name}`} className={`h-10 w-10 rounded-full text-white font-bold text-xs ${selectedExaminer.color}`}>{getExaminerShortLabel(selectedExaminer)}</button>
                     </div>
                 </div>
-
-                <div className="w-full max-w-[1100px] mx-auto px-2 py-1 flex flex-wrap max-[900px]:flex-nowrap items-start gap-2">
-                    {/* Method / quadrant navigation */}
+                <div className="max-w-[1200px] mx-auto px-2 h-[80px] flex items-center justify-between gap-2 whitespace-nowrap">
                     <div className="flex items-center gap-2 shrink-0">
-                        <MethodSelector current={measurementMethod} onChange={(m) => { setMeasurementMethod(m); if (m !== '6-point') setIsPisaPreview(false); }} />
-                        <div className={`shrink-0 ${measurementMethod === '1-point' || isPreviewMode || isCompareMode ? 'hidden' : 'block'}`}>
-                            <MiniMap current={currentQuadrant} onSelect={setCurrentQuadrant} />
-                        </div>
+                        <MethodSelector current={measurementMethod} onChange={m => { setMeasurementMethod(m); if (m !== '6-point') setIsPisaPreview(false); }} />
+                        {!isPreviewMode && <div className="w-[86px] flex justify-center shrink-0">{measurementMethod === '1-point' ? <span className="text-xs font-bold text-slate-500">全顎</span> : <MiniMap current={currentQuadrant} onSelect={setCurrentQuadrant} />}</div>}
                     </div>
-
-                    {/* Edit controls: on iPad portrait this becomes a dedicated full-width row. */}
-                    {!isPreviewMode && !isCompareMode && (
-                        <div className="flex flex-1 basis-[620px] max-[900px]:basis-auto items-start justify-between gap-2 max-[900px]:gap-1 min-w-0">
-                            <div className="flex flex-col gap-1 min-w-0">
-                                <span className="text-xs font-black text-slate-600 whitespace-nowrap leading-none">一括入力</span>
-                                <div className="flex items-center gap-1 max-[900px]:gap-0.5 flex-nowrap">
-                                    {([1, 2, 3, 4, 5] as const).map(value => (
-                                        <button
-                                            key={value}
-                                            onPointerDown={() => handleBulkPocketDepth(value)}
-                                            className="h-9 w-9 max-[900px]:w-8 rounded-lg bg-white border border-slate-200 text-slate-800 text-base font-black shadow-sm hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 active:scale-95 transition-all"
-                                            title={`全顎のポケットに${value}mmを入力`}
-                                        >
-                                            {value}
-                                        </button>
-                                    ))}
-                                    <div className="w-px h-7 bg-slate-200 mx-0.5" />
-                                    <button onPointerDown={() => handleBulkToggleMeasurement('plaque')} className="h-9 px-2 max-[900px]:px-1.5 rounded-lg bg-white border border-slate-200 text-rose-600 text-xs font-black shadow-sm hover:bg-rose-50 hover:border-rose-200 active:scale-95 transition-all" title="全顎のプラークをON/OFF">プラーク</button>
-                                    <button onPointerDown={() => handleBulkToggleMeasurement('bleeding')} className="h-9 px-2 max-[900px]:px-1.5 rounded-lg bg-white border border-slate-200 text-red-600 text-xs font-black shadow-sm hover:bg-red-50 hover:border-red-200 active:scale-95 transition-all" title="全顎の出血をON/OFF">出血</button>
-                                    <button onPointerDown={() => handleBulkToggleMeasurement('pus')} className="h-9 px-2 max-[900px]:px-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-black shadow-sm hover:bg-slate-100 hover:border-slate-300 active:scale-95 transition-all" title="全顎の排膿をON/OFF">排膿</button>
-                                </div>
-                            </div>
-
-                            <div className="flex items-start gap-1.5 max-[900px]:gap-1 shrink-0">
-                                <div className="flex flex-col gap-1 bg-teal-50 border border-teal-200 rounded-lg px-1.5 max-[900px]:px-1 py-1 shadow-sm">
-                                    <span className="text-xs font-black text-teal-700 leading-none">歯牙状態</span>
-                                    <div className="flex items-center gap-1">
-                                        <WithTooltip label="全顎欠損" showLabels={showLabels}>
-                                            <button onPointerDown={() => handleBulkStatusChange('all_missing')} className="h-7 px-2 max-[900px]:px-1.5 text-[11px] font-black bg-white text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition-colors">欠損</button>
-                                        </WithTooltip>
-                                        <WithTooltip label="全顎乳歯" showLabels={showLabels}>
-                                            <button onPointerDown={() => handleBulkStatusChange('all_primary')} className="h-7 px-2 max-[900px]:px-1.5 text-[11px] font-black bg-white text-green-600 border border-slate-200 rounded-lg hover:bg-green-50 shadow-sm transition-colors">乳歯</button>
-                                        </WithTooltip>
-                                        <WithTooltip label="全て永久歯に戻す" showLabels={showLabels}>
-                                            <button onPointerDown={() => handleBulkStatusChange('reset')} className="h-7 px-2 max-[900px]:px-1.5 text-[11px] font-black bg-white text-teal-600 border border-slate-200 rounded-lg hover:bg-teal-50 shadow-sm transition-colors">解除</button>
-                                        </WithTooltip>
-                                    </div>
-                                </div>
-                                <WithTooltip label="保存" showLabels={showLabels}>
-                                    <button className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-slate-800 hover:text-blue-600 flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-all text-xs font-black" onPointerDown={() => handleSave()}>
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5 max-[900px]:hidden"><path strokeLinecap="round" strokeLinejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>
-                                        保存
-                                    </button>
-                                </WithTooltip>
-                                <WithTooltip label="リセット / 削除" showLabels={showLabels}>
-                                    <button className="h-9 px-2 bg-white border border-slate-200 rounded-lg text-red-600 hover:bg-red-50 flex items-center justify-center gap-1 shadow-sm active:scale-95 transition-all text-xs font-black" onPointerDown={() => setIsDeleteModalOpen(true)}>
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5 max-[900px]:hidden"><path strokeLinecap="round" strokeLinejoin="round" d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12M10 11v5m4-5v5" /></svg>
-                                        削除
-                                    </button>
-                                </WithTooltip>
+                    {!isPreviewMode && <>
+                        <HeaderMenu name="一括入力" label="一括入力">
+                            <div className="px-3 py-2 text-xs font-bold text-slate-500">全顎のポケット</div>
+                            {([1,2,3,4,5] as const).map(value => <button key={value} className="block w-full h-11 px-3 rounded-lg text-left font-bold hover:bg-blue-50 active:bg-blue-100" onClick={e => { handleBulkPocketDepth(value); closeHeaderMenu(e); }}>{value} mm</button>)}
+                            <div className="my-1 border-t border-slate-100" />
+                            <div className="px-3 py-2 text-xs font-bold text-slate-500">全顎のON／OFF</div>
+                            {([{key:'plaque',label:'プラーク'},{key:'bleeding',label:'出血'},{key:'pus',label:'排膿'}] as const).map(item => <button key={item.key} className="block h-11 w-full px-3 text-left rounded-lg hover:bg-blue-50" onClick={e => { handleBulkToggleMeasurement(item.key); closeHeaderMenu(e); }}>{item.label}</button>)}
+                        </HeaderMenu>
+                        <div className="rounded-lg border border-teal-200 bg-teal-50 px-2 py-1 shrink-0">
+                            <div className="text-[10px] leading-tight text-teal-700 font-bold mb-1">歯牙状態（全顎）</div>
+                            <div className="flex gap-1">
+                                <button onClick={() => handleBulkStatusChange('all_missing')} className="h-11 px-3 rounded-lg bg-white border border-slate-200 text-xs font-bold">欠損</button>
+                                <button onClick={() => handleBulkStatusChange('all_primary')} className="h-11 px-3 rounded-lg bg-white border border-slate-200 text-xs font-bold text-green-600">乳歯</button>
+                                <button onClick={() => handleBulkStatusChange('reset')} className="h-11 px-3 rounded-lg bg-white border border-slate-200 text-xs font-bold text-teal-700">解除</button>
                             </div>
                         </div>
-                    )}
+                    </>}
+                    <button aria-label={isPreviewMode ? '入力へ戻る' : 'プレビュー'} onClick={() => {
+                        if (isPreviewMode) { setIsPreviewMode(false); setIsHistoryPreview(false); setIsPisaPreview(false); setIsCompareMode(false); setCompareTargetDates([]); setZoomLevel(0.7); setPreviewContentHeight(0); }
+                        else requestPreviewView('chart');
+                    }} className={`h-11 px-3 rounded-lg border text-xs font-bold shrink-0 ${isPreviewMode ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-800'}`}>{isPreviewMode ? '入力へ戻る' : 'プレビュー'}</button>
+                    {!isPreviewMode && <>
+                        <button onClick={() => handleSave()} className="h-11 px-3 rounded-lg bg-blue-600 text-white text-xs font-bold shrink-0">保存</button>
+                        <HeaderMenu name="その他の操作" label="⋯" align="right"><button onClick={e => { setIsDeleteModalOpen(true); closeHeaderMenu(e); }} className="h-11 w-full px-3 text-left text-red-600 font-bold">リセット／削除</button></HeaderMenu>
+                    </>}
 
                     {/* Preview-only controls. Charts/comparison are reached through Preview. */}
                     {(isPreviewMode || isCompareMode) && (
