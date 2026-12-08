@@ -12,6 +12,7 @@ import PatientSummary from './components/PatientSummary';
 import HeaderMenu, { closeHeaderMenu } from './components/HeaderMenu';
 import FitInputContent from './components/FitInputContent';
 import { SharedPlaque, createSharedPlaque, extractPlaque, withSharedPlaque } from './utils/sharedPlaque';
+import { preserveExaminerSnapshot, resolveChartExaminer } from './utils/examinerSnapshot';
 import ExaminerModal, { Examiner, NONE_EXAMINER_ID } from './components/ExaminerModal';
 
 const examinerColors = [
@@ -559,6 +560,9 @@ const App: React.FC = () => {
         }
     }, []);
 
+    const examinersForLoad = useRef(examiners);
+    useEffect(() => { examinersForLoad.current = examiners; }, [examiners]);
+
     const loadDataForDate = useCallback(async (date: string) => {
         try {
             const record = await DentalDB.getChart(date);
@@ -576,39 +580,7 @@ const App: React.FC = () => {
                     setEndTime(formatTime(new Date(now.getTime() + 15 * 60000)));
                 }
 
-                // Restore examiner
-                if (record.examinerId) {
-                    const found = examiners.find(e => e.id === record.examinerId);
-                    if (found) {
-                        setSelectedExaminer(found);
-                    } else if (record.examinerName) {
-                        // Fallback for custom/deleted examiners
-                        setSelectedExaminer({
-                            id: record.examinerId,
-                            name: record.examinerName,
-                            role: record.examinerRole === 'dentist' || record.examinerRole === 'hygienist' ? record.examinerRole : 'hygienist',
-                            color: record.examinerColor || 'bg-slate-500',
-                            order: examiners.length + 1,
-                            hidden: false,
-                        });
-                    }
-                } else if (record.examinerName) {
-                    const foundByName = examiners.find(e => e.name === record.examinerName);
-                    if (foundByName) {
-                        setSelectedExaminer(foundByName);
-                    } else {
-                        setSelectedExaminer({
-                            id: `legacy-${record.examinerName}`,
-                            name: record.examinerName,
-                            role: record.examinerRole === 'dentist' || record.examinerRole === 'hygienist' ? record.examinerRole : 'hygienist',
-                            color: record.examinerColor || 'bg-slate-500',
-                            order: examiners.length + 1,
-                            hidden: false,
-                        });
-                    }
-                } else {
-                    setSelectedExaminer(noneExaminer);
-                }
+                setSelectedExaminer(resolveChartExaminer(record, examinersForLoad.current, noneExaminer));
 
                 setToast({ message: `${date.replace(/-/g, '/')} のデータを読み込みました`, type: 'info' });
             } else {
@@ -630,7 +602,7 @@ const App: React.FC = () => {
             console.error("Failed to load data", error);
             setToast({ message: "データの読み込みに失敗しました", type: 'error' });
         }
-    }, [examiners]);
+    }, []);
 
     // Load data for multiple comparison dates
     const loadComparisonData = async (dates: string[]) => {
@@ -1398,35 +1370,24 @@ const App: React.FC = () => {
 
         try {
             await DentalDB.deleteExaminer(id);
-            await DentalDB.reassignExaminerInCharts(id);
 
             const normalized = normalizeExaminers(examiners.filter((examiner) => examiner.id !== id));
             setExaminers(normalized);
             await DentalDB.saveAllExaminers(toExaminerRecords(normalized));
 
-            if (selectedExaminer.id === id) {
-                setSelectedExaminer(noneExaminer);
-                setIsDirty(true);
-            }
-
+            // Retain the current examination's selection and comparison snapshots.
+            // The deleted master is no longer available for a new selection.
+            const deletedExaminer = examiners.find(e => e.id === id);
             setComparisonData(prev => {
                 const next: Record<string, any> = {};
                 Object.keys(prev).forEach((date) => {
                     const record = prev[date] as any;
-                    next[date] = record?.examinerId === id
-                        ? {
-                            ...record,
-                            examinerId: NONE_EXAMINER_ID,
-                            examinerName: noneExaminer.name,
-                            examinerColor: noneExaminer.color,
-                            examinerRole: noneExaminer.role,
-                        }
-                        : record;
+                    next[date] = record && deletedExaminer ? preserveExaminerSnapshot(record, deletedExaminer) : record;
                 });
                 return next;
             });
 
-            setToast({ message: "担当者を削除し、過去検査を担当無しへ変更しました", type: 'success' });
+            setToast({ message: "担当者を削除しました。保存済み検査の実施者は保持されます", type: 'success' });
         } catch (error) {
             console.error("Failed to delete examiner", error);
             setToast({ message: "担当者の削除に失敗しました", type: 'error' });

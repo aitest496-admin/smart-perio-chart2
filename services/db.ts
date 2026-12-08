@@ -1,5 +1,6 @@
 import { ToothData, MeasurementMethod } from "../types";
 import { SharedPlaque, hydrateSharedRecord, serializeSharedRecord } from '../utils/sharedPlaque';
+import { preserveExaminerSnapshot } from '../utils/examinerSnapshot';
 
 const DB_NAME = 'SmartPerioChartDB';
 const DB_VERSION = 2; // Bumped for examiner store
@@ -175,43 +176,30 @@ export const DentalDB = {
   },
 
   deleteExaminer: async (id: string): Promise<void> => {
+    if (id === 'none') return;
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([EXAMINER_STORE], 'readwrite');
+      // Fill legacy snapshots and remove the master atomically. Clinical data and
+      // existing names/roles remain unchanged, including the historical examiner ID.
+      const transaction = db.transaction([EXAMINER_STORE, STORE_NAME], 'readwrite');
       const store = transaction.objectStore(EXAMINER_STORE);
-      const request = store.delete(id);
-
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-    });
-  },
-
-  // Replace examinerId in all chart records that reference a deleted examiner
-  reassignExaminerInCharts: async (deletedId: string): Promise<void> => {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction([STORE_NAME], 'readwrite');
-      const store = transaction.objectStore(STORE_NAME);
-      const getAllReq = store.getAll();
-
-      getAllReq.onsuccess = () => {
-        const records = getAllReq.result as ChartRecord[];
-        let pending = 0;
-        records.forEach((record) => {
-          if (record.examinerId === deletedId) {
-            record.examinerId = 'none';
-            record.examinerName = '担当無し';
-            record.examinerColor = 'bg-slate-400';
-            record.examinerRole = 'none';
-            pending++;
-            const putReq = store.put(record);
-            putReq.onsuccess = () => { pending--; if (pending === 0) resolve(); };
-            putReq.onerror = () => reject(putReq.error);
+      const charts = transaction.objectStore(STORE_NAME);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error ?? new Error('担当者の削除に失敗しました'));
+      const getExaminer = store.get(id);
+      getExaminer.onsuccess = () => {
+        const examiner = getExaminer.result as ExaminerRecord | undefined;
+        if (!examiner) { store.delete(id); return; }
+        const getCharts = charts.getAll();
+        getCharts.onsuccess = () => {
+          for (const record of getCharts.result as ChartRecord[]) {
+            const next = preserveExaminerSnapshot(record, examiner);
+            if (next !== record) charts.put(next);
           }
-        });
-        if (pending === 0) resolve();
+          store.delete(id);
+        };
       };
-      getAllReq.onerror = () => reject(getAllReq.error);
     });
   }
 };

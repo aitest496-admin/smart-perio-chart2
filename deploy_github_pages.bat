@@ -33,11 +33,13 @@ call npx tsc --noEmit
 if errorlevel 1 goto error
 call node tests/sharedPlaque.test.mjs
 if errorlevel 1 goto error
+call node tests/examinerSnapshot.test.mjs
+if errorlevel 1 goto error
 call npm run build
 if errorlevel 1 goto error
 
 echo Staging app source and the active mock image...
-git add -- App.tsx index.tsx index.html index.css vite.config.ts vite-env.d.ts package.json package-lock.json tsconfig.json tailwind.config.js types.ts components services utils tests/sharedPlaque.test.mjs .github deploy_github_pages.bat public/images/perio-history-mock-v3.png public/images/perio-history-mock-v3.prompt.txt
+git add -- App.tsx index.tsx index.html index.css vite.config.ts vite-env.d.ts package.json package-lock.json tsconfig.json tailwind.config.js types.ts components services utils tests/sharedPlaque.test.mjs tests/examinerSnapshot.test.mjs .github deploy_github_pages.bat public/images/perio-history-mock-v3.png public/images/perio-history-mock-v3.prompt.txt
 if errorlevel 1 goto error
 
 git diff --cached --quiet

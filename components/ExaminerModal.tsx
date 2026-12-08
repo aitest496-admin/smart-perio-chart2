@@ -283,7 +283,7 @@ const ExaminerModal: React.FC<ExaminerModalProps> = ({
                                     {pendingDeleteId === examiner.id && (
                                         <div className="mt-3 p-3 rounded-lg bg-red-50 border border-red-200">
                                             <div className="text-xs font-bold text-red-800 leading-relaxed">
-                                                この担当者を削除します。過去にこの担当者が実施した検査は、すべて「担当無し」に変更されます。
+                                                この担当者を選択一覧から削除します。保存済み検査の実施者名・役割はそのまま保持されます。
                                             </div>
                                             <div className="mt-3 flex justify-end gap-2">
                                                 <button
@@ -346,7 +346,7 @@ const ExaminerModal: React.FC<ExaminerModalProps> = ({
                 </div>
 
                 <div className="p-4 bg-slate-50 border-t border-slate-100 text-center text-[10px] text-slate-400 font-bold">
-                    担当無しは先頭固定です。非表示はマスタに残り、削除は過去検査を担当無しへ変更します。
+                    担当無しは先頭固定です。担当者を削除しても、保存済み検査の実施者は保持されます。
                 </div>
             </div>
         </div>
