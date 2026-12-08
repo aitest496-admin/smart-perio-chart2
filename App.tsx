@@ -1576,9 +1576,9 @@ const App: React.FC = () => {
         if (isPreviewMode) {
             if (isArchPreview) {
                 return <div className="mx-auto w-full max-w-[760px] p-3 print:p-0">
-                    <CopyablePreview label="歯式・歯列弓">
+                    <CopyablePreview label="歯式・歯列弓" scale={4}>
                         <div className="p-4">
-                            <div className="mb-2 flex justify-between border-b border-slate-300 pb-2 text-sm font-bold"><span>プラーク歯式・歯列弓</span><span>{selectedDate.replace(/-/g, '/')}</span></div>
+                            <div className="mb-2 flex justify-between border-b-2 border-black pb-2 text-base font-bold text-black"><span>プラーク歯式・歯列弓</span><span>{selectedDate.replace(/-/g, '/')}</span></div>
                             <PlaqueArchChart data={allTeethData[measurementMethod]} />
                         </div>
                     </CopyablePreview>
@@ -1650,7 +1650,7 @@ const App: React.FC = () => {
                             }}
                         >
                             {/* Main Chart or PISA Preview */}
-                            <CopyablePreview label={isPisaPreview ? 'PISA' : '検査表'} scale={isPisaPreview ? 2 : 4}>
+                            <CopyablePreview label={isPisaPreview ? 'PISA' : '検査表'} scale={4}>
                             <div className="bg-white shadow-xl print:shadow-none w-full">
                                 {isPisaPreview ? (
                                     <PisaPreview

@@ -81,7 +81,7 @@ const makePositionedTeeth = (data: PlaqueArchChartProps['data'], positions: Char
   });
 
 const SurfaceSegment: React.FC<{ d: string; active: boolean }> = ({ d, active }) => (
-  <path d={d} fill={active ? '#ef4444' : '#ffffff'} stroke="#64748b" strokeWidth="1.15" />
+  <path d={d} fill={active ? '#ef4444' : '#ffffff'} stroke="#000000" strokeWidth="1.6" />
 );
 
 const ToothGlyph: React.FC<{ item: PositionedTooth }> = ({ item }) => {
@@ -89,7 +89,6 @@ const ToothGlyph: React.FC<{ item: PositionedTooth }> = ({ item }) => {
   const plaque = missing ? emptyPlaque : (item.tooth?.plaque ?? emptyPlaque);
   const r = item.radius;
   const inner = r * 0.42;
-  const dimmed = missing;
   // Rotating the lower arch by roughly 180° reverses the local left/right
   // sectors. Keep mesial directed toward the center line in both jaws.
   const mesialOnRight = item.jaw === 'upper'
@@ -114,13 +113,13 @@ const ToothGlyph: React.FC<{ item: PositionedTooth }> = ({ item }) => {
   const left = segment(135, 225);
 
   return (
-    <g transform={`translate(${item.x} ${item.y}) rotate(${item.rotation})`} opacity={dimmed ? 0.38 : 1}>
+    <g transform={`translate(${item.x} ${item.y}) rotate(${item.rotation})`}>
       <SurfaceSegment d={top} active={plaque.buccal} />
       <SurfaceSegment d={right} active={rightActive} />
       <SurfaceSegment d={bottom} active={plaque.lingual} />
       <SurfaceSegment d={left} active={leftActive} />
-      <circle cx="0" cy="0" r={inner} fill="white" stroke="#64748b" strokeWidth="1.15" />
-      {missing && <path d={`M ${-r * 0.62} ${-r * 0.62} L ${r * 0.62} ${r * 0.62} M ${r * 0.62} ${-r * 0.62} L ${-r * 0.62} ${r * 0.62}`} stroke="#64748b" strokeWidth="1.7" />}
+      <circle cx="0" cy="0" r={inner} fill="white" stroke="#000000" strokeWidth="1.6" />
+      {missing && <path d={`M ${-r * 0.62} ${-r * 0.62} L ${r * 0.62} ${r * 0.62} M ${r * 0.62} ${-r * 0.62} L ${-r * 0.62} ${r * 0.62}`} stroke="#000000" strokeWidth="2.1" />}
     </g>
   );
 };
@@ -132,7 +131,7 @@ const ToothNumber: React.FC<{ item: PositionedTooth; jaw: Jaw }> = ({ item, jaw 
   const length = Math.hypot(dx, dy) || 1;
   const offset = item.radius + (item.dentition === 'primary' ? 9 : 11);
   return (
-    <text x={item.x + dx / length * offset} y={item.y + dy / length * offset} textAnchor="middle" dominantBaseline="middle" fontSize="10.5" fontWeight="700" fill="#475569">
+    <text x={item.x + dx / length * offset} y={item.y + dy / length * offset} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="700" fill="#000000">
       {item.dentition === 'primary' ? primaryLabel(item.id) : item.id}
     </text>
   );
@@ -140,9 +139,9 @@ const ToothNumber: React.FC<{ item: PositionedTooth; jaw: Jaw }> = ({ item, jaw 
 
 const QuadrantLabel: React.FC<{ x: number; y: number; line1: string; line2: string }> = ({ x, y, line1, line2 }) => (
   <g transform={`translate(${x} ${y})`}>
-    <rect x="-13" y="-22" width="26" height="44" rx="12" fill="white" stroke="#94a3b8" strokeWidth="1.2" />
-    <text x="0" y="-6" textAnchor="middle" fontSize="10" fontWeight="700" fill="#475569">{line1}</text>
-    <text x="0" y="10" textAnchor="middle" fontSize="10" fontWeight="700" fill="#475569">{line2}</text>
+    <rect x="-15" y="-22" width="30" height="44" rx="12" fill="white" stroke="#000000" strokeWidth="1.6" />
+    <text x="0" y="-6" textAnchor="middle" fontSize="12" fontWeight="700" fill="#000000">{line1}</text>
+    <text x="0" y="10" textAnchor="middle" fontSize="12" fontWeight="700" fill="#000000">{line2}</text>
   </g>
 );
 
@@ -157,18 +156,18 @@ const PlaqueArchChart: React.FC<PlaqueArchChartProps> = ({ data }) => {
 
   return (
     <div className="w-full bg-white print:break-inside-avoid" aria-label="プラーク全顎歯列図">
-      <svg viewBox="0 0 440 578" className="w-full h-auto max-h-[720px]" role="img" aria-label="見本形式の永久歯と乳歯のプラーク歯列図">
+      <svg viewBox="0 0 440 578" fontFamily="Arial, Yu Gothic, Meiryo, sans-serif" className="w-full h-auto max-h-[720px]" role="img" aria-label="見本形式の永久歯と乳歯のプラーク歯列図">
         <rect width="440" height="578" fill="white" />
         {allTeeth.map(item => <ToothGlyph key={item.key} item={item} />)}
         {teeth.upperPermanent.map(item => <ToothNumber key={`number-${item.key}`} item={item} jaw="upper" />)}
         {teeth.upperPrimary.map(item => <ToothNumber key={`number-${item.key}`} item={item} jaw="upper" />)}
         {teeth.lowerPrimary.map(item => <ToothNumber key={`number-${item.key}`} item={item} jaw="lower" />)}
         {teeth.lowerPermanent.map(item => <ToothNumber key={`number-${item.key}`} item={item} jaw="lower" />)}
-        <text x="220" y="18" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">上</text>
-        <text x="220" y="566" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">下</text>
-        <text x="18" y="291" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">右</text>
-        <text x="422" y="291" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">左</text>
-        <text x="220" y="291" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">（　　　）本</text>
+        <text x="220" y="18" textAnchor="middle" fontSize="14" fontWeight="700" fill="#000000">上</text>
+        <text x="220" y="566" textAnchor="middle" fontSize="14" fontWeight="700" fill="#000000">下</text>
+        <text x="18" y="291" textAnchor="middle" fontSize="14" fontWeight="700" fill="#000000">右</text>
+        <text x="422" y="291" textAnchor="middle" fontSize="14" fontWeight="700" fill="#000000">左</text>
+        <text x="220" y="291" textAnchor="middle" fontSize="14" fontWeight="700" fill="#000000">（　　　）本</text>
         <QuadrantLabel x={38} y={78} line1="右" line2="上" />
         <QuadrantLabel x={402} y={78} line1="左" line2="上" />
         <QuadrantLabel x={38} y={500} line1="右" line2="下" />
