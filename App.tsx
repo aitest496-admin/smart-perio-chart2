@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Tooth from './components/Tooth';
 import DentalChartPrintView from './components/SixPointPrintView';
 import PisaPreview from './components/PisaPreview';
@@ -11,6 +11,7 @@ import CalendarModal from './components/CalendarModal';
 import PatientSummary from './components/PatientSummary';
 import HeaderMenu, { closeHeaderMenu } from './components/HeaderMenu';
 import FitInputContent from './components/FitInputContent';
+import { SharedPlaque, createSharedPlaque, extractPlaque, withSharedPlaque } from './utils/sharedPlaque';
 import ExaminerModal, { Examiner, NONE_EXAMINER_ID } from './components/ExaminerModal';
 
 const examinerColors = [
@@ -509,13 +510,19 @@ const App: React.FC = () => {
 
 
     // Main Data Store
-    const [allTeethData, setAllTeethData] = useState<Record<MeasurementMethod, FullMouthData>>({
+    const [methodTeethData, setAllTeethData] = useState<Record<MeasurementMethod, FullMouthData>>({
         '1-point': generateFullMouth(),
         '4-point': generateFullMouth(),
         '6-point': generateFullMouth(),
     });
 
+    const [sharedPlaque, setSharedPlaque] = useState<SharedPlaque>(createSharedPlaque);
+    const allTeethData = useMemo(() => withSharedPlaque(methodTeethData, sharedPlaque), [methodTeethData, sharedPlaque]);
     const currentTeethData = allTeethData[measurementMethod];
+    const restorePlaque = (record: { data: Record<MeasurementMethod, FullMouthData>; sharedPlaque?: SharedPlaque }) => {
+        // POC compatibility: old records use the 1-point plaque without migration UI.
+        setSharedPlaque(record.sharedPlaque ?? extractPlaque(record.data['1-point']));
+    };
 
     // --- Database Interactions ---
 
@@ -558,6 +565,7 @@ const App: React.FC = () => {
             if (record) {
                 const upgradedData = ensureFurcationInRecord(record.data);
                 setAllTeethData(upgradedData);
+                restorePlaque({ ...record, data: upgradedData });
                 if (record.startTime && record.endTime) {
                     setStartTime(record.startTime);
                     setEndTime(record.endTime);
@@ -605,6 +613,7 @@ const App: React.FC = () => {
                 setToast({ message: `${date.replace(/-/g, '/')} のデータを読み込みました`, type: 'info' });
             } else {
                 // If no data exists for this date, reset to empty
+                setSharedPlaque(createSharedPlaque());
                 setAllTeethData({
                     '1-point': generateFullMouth(),
                     '4-point': generateFullMouth(),
@@ -650,6 +659,8 @@ const App: React.FC = () => {
             await DentalDB.saveChart({
                 date: selectedDate,
                 data: allTeethData,
+                schemaVersion: 2,
+                sharedPlaque,
                 updatedAt: Date.now(),
                 startTime,
                 endTime,
@@ -1132,6 +1143,9 @@ const App: React.FC = () => {
     };
 
     const handleToothUpdate = (quadrant: Quadrant, updatedTooth: ToothData) => {
+        setSharedPlaque(prev => prev[quadrant][updatedTooth.id] === updatedTooth.plaque ? prev : ({
+            ...prev, [quadrant]: { ...prev[quadrant], [updatedTooth.id]: updatedTooth.plaque }
+        }));
         setAllTeethData(prev => ({
             ...prev,
             [measurementMethod]: {
@@ -1187,6 +1201,23 @@ const App: React.FC = () => {
     };
 
     const handleBulkToggleMeasurement = (target: BulkToggleTarget) => {
+        if (target === 'plaque') {
+            const teeth = (['UL', 'UR', 'LL', 'LR'] as Quadrant[]).flatMap(q => currentTeethData[q].filter(t => !t.isMissing).map(t => ({ q, t })));
+            const nextValue = !teeth.every(({ t }) => [t.plaque.distal, t.plaque.buccal, t.plaque.mesial, t.plaque.lingual].every(Boolean));
+            setSharedPlaque(prev => {
+                const next = { ...prev };
+                for (const q of ['UL', 'UR', 'LL', 'LR'] as Quadrant[]) {
+                    next[q] = { ...prev[q] };
+                    for (const tooth of currentTeethData[q]) if (!tooth.isMissing) next[q][tooth.id] = {
+                        distal: nextValue, buccal: nextValue, mesial: nextValue, lingual: nextValue, occlusal: nextValue
+                    };
+                }
+                return next;
+            });
+            setIsDirty(true);
+            setToast({ message: '共通プラークを一括切替しました', type: 'success' });
+            return;
+        }
         const { indices, sides } = getBulkMeasurementConfig(measurementMethod);
 
         setAllTeethData(prev => {
@@ -1194,28 +1225,13 @@ const App: React.FC = () => {
             const quadrants: Quadrant[] = ['UL', 'UR', 'LL', 'LR'];
             const teeth = quadrants.flatMap(quad => currentData[quad]).filter(tooth => !tooth.isMissing);
 
-            const shouldTurnOn = target === 'plaque'
-                ? !teeth.every(tooth => Object.values(tooth.plaque).every(Boolean))
-                : !teeth.every(tooth => sides.every(side => indices.every(index => tooth[target][side][index])));
+            const shouldTurnOn = !teeth.every(tooth => sides.every(side => indices.every(index => tooth[target][side][index])));
 
             const newMethodData = { ...currentData };
 
             quadrants.forEach(quad => {
                 newMethodData[quad] = currentData[quad].map(tooth => {
                     if (tooth.isMissing) return tooth;
-
-                    if (target === 'plaque') {
-                        return {
-                            ...tooth,
-                            plaque: {
-                                distal: shouldTurnOn,
-                                buccal: shouldTurnOn,
-                                mesial: shouldTurnOn,
-                                lingual: shouldTurnOn,
-                                occlusal: shouldTurnOn,
-                            },
-                        };
-                    }
 
                     const nextMeasurement = {
                         buccal: [...tooth[target].buccal] as [boolean, boolean, boolean],
@@ -1293,6 +1309,7 @@ const App: React.FC = () => {
     const handleDeleteSavedData = async () => {
         try {
             await DentalDB.deleteChart(selectedDate);
+            setSharedPlaque(createSharedPlaque());
             await updateMarkedDates();
             // After deleting from DB, also reset current view
             setAllTeethData({
@@ -1429,6 +1446,7 @@ const App: React.FC = () => {
             const record = await DentalDB.getChart(latestDate);
             if (record) {
                 setAllTeethData(record.data);
+                restorePlaque(record);
                 setToast({ message: `${latestDate.replace(/-/g, '/')} の検査データを読み込みました`, type: 'info' });
                 setIsDirty(true);
             } else {
@@ -1997,7 +2015,7 @@ const App: React.FC = () => {
                                     className="w-full flex flex-col items-start p-3 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors"
                                 >
                                     <span className="text-sm font-bold text-slate-800">編集中データのリセット</span>
-                                    <span className="text-xs text-slate-500">入力値を空にします。保存済みデータは削除されません。</span>
+                                    <span className="text-xs text-slate-500">選択中の測定法の入力値を空にします。共通プラークと保存済みデータは残ります。</span>
                                 </button>
                                 
                                 {markedDates.includes(selectedDate) && (

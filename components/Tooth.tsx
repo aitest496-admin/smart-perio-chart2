@@ -36,7 +36,7 @@ const Tooth: React.FC<ToothProps> = ({ data, lowerData, onUpdate, onUpdateLower,
   };
 
   const handlePlaqueToggleAll = () => {
-    const allActive = Object.values(data.plaque).every(v => v);
+    const allActive = [data.plaque.distal, data.plaque.buccal, data.plaque.mesial, data.plaque.lingual].every(Boolean);
     const newState = !allActive;
     onUpdate({
       ...data,
@@ -323,7 +323,7 @@ const Tooth: React.FC<ToothProps> = ({ data, lowerData, onUpdate, onUpdateLower,
               value={lowerData.plaque}
               onChange={handleLowerPlaqueChange}
               onToggleAll={() => {
-                const all = Object.values(lowerData.plaque).every(v => v);
+                const all = [lowerData.plaque.distal, lowerData.plaque.buccal, lowerData.plaque.mesial, lowerData.plaque.lingual].every(Boolean);
                 const n = !all;
                 onUpdateLower({ ...lowerData, plaque: { distal: n, buccal: n, mesial: n, lingual: n, occlusal: n } });
               }}

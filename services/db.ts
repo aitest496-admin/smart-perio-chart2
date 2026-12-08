@@ -1,4 +1,5 @@
 import { ToothData, MeasurementMethod } from "../types";
+import { SharedPlaque, hydrateSharedRecord, serializeSharedRecord } from '../utils/sharedPlaque';
 
 const DB_NAME = 'SmartPerioChartDB';
 const DB_VERSION = 2; // Bumped for examiner store
@@ -6,6 +7,8 @@ const STORE_NAME = 'charts';
 const EXAMINER_STORE = 'examiners';
 
 export interface ChartRecord {
+  schemaVersion?: 2;
+  sharedPlaque?: SharedPlaque;
   date: string; // Key
   data: Record<MeasurementMethod, { UL: ToothData[]; UR: ToothData[]; LL: ToothData[]; LR: ToothData[] }>;
   updatedAt: number;
@@ -58,7 +61,7 @@ export const DentalDB = {
     return new Promise((resolve, reject) => {
       const transaction = db.transaction([STORE_NAME], 'readwrite');
       const store = transaction.objectStore(STORE_NAME);
-      const request = store.put(record);
+      const request = store.put(serializeSharedRecord(record));
 
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
@@ -73,7 +76,7 @@ export const DentalDB = {
       const store = transaction.objectStore(STORE_NAME);
       const request = store.get(date);
 
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => resolve(request.result ? hydrateSharedRecord(request.result) : undefined);
       request.onerror = () => reject(request.error);
     });
   },
@@ -103,7 +106,7 @@ export const DentalDB = {
       const store = transaction.objectStore(STORE_NAME);
       const request = store.getAll();
 
-      request.onsuccess = () => resolve(request.result as ChartRecord[]);
+      request.onsuccess = () => resolve((request.result as ChartRecord[]).map(hydrateSharedRecord));
       request.onerror = () => reject(request.error);
     });
   },
