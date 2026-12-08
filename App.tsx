@@ -1650,7 +1650,7 @@ const App: React.FC = () => {
                             }}
                         >
                             {/* Main Chart or PISA Preview */}
-                            <CopyablePreview label={isPisaPreview ? 'PISA' : '検査表'}>
+                            <CopyablePreview label={isPisaPreview ? 'PISA' : '検査表'} scale={isPisaPreview ? 2 : 4}>
                             <div className="bg-white shadow-xl print:shadow-none w-full">
                                 {isPisaPreview ? (
                                     <PisaPreview
@@ -1699,7 +1699,7 @@ const App: React.FC = () => {
                                         </div>
 
                                         {/* Comparison Chart Body */}
-                                        <CopyablePreview label={`検査表-${date}`}>
+                                        <CopyablePreview label={`検査表-${date}`} scale={4}>
                                         <div className="bg-white shadow-xl border-[6px] border-indigo-200 print:shadow-none print:border-2 print:border-slate-300">
                                             {isPisaPreview ? (
                                                 <PisaPreview

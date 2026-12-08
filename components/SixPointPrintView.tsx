@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { ToothData, MeasurementMethod } from '../types';
 
 interface DentalChartPrintViewProps {
@@ -23,7 +23,20 @@ const formatToothId = (id: number, isPrimary?: boolean) => {
 };
 
 // Collapsed border model: Cells have Right and Bottom borders. Container has Top and Left.
-const baseCellClass = "border-r border-b border-slate-800 text-center text-xs relative p-0 overflow-hidden h-full print:border-black";
+const baseCellClass = "border-r-[1.5px] border-b-[1.5px] border-black text-center text-xs relative p-0 overflow-hidden h-full";
+
+// Keep text centered in the preview and PNG; canvas capture can shift HTML baselines.
+const CellText: React.FC<{ children: React.ReactNode; size?: number }> = ({ children, size = 16 }) => (
+  <svg width="100%" height="100%" className="absolute inset-0 block pointer-events-none" role="img" aria-label={String(children ?? '')}>
+    <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" fill="currentColor" fontFamily="Arial, 'Yu Gothic', 'Meiryo', sans-serif" fontSize={size} fontWeight="700">{children}</text>
+  </svg>
+);
+
+const RowLabel: React.FC<{ children: React.ReactNode; last?: boolean }> = ({ children, last }) => (
+  <div className={`relative h-full w-full min-h-5 border-r-[1.5px] border-b-[1.5px] border-black bg-slate-50 text-black ${last ? '!border-b-0' : ''}`} style={{ gridColumn: '1 / 2' }}>
+    <CellText size={14}>{children}</CellText>
+  </div>
+);
 
 const getCellCount = (id: number, isUpper: boolean): 1 | 2 | 3 => {
   if (isUpper) {
@@ -64,7 +77,7 @@ const FurcationShape: React.FC<{
   values: (string | null)[];
   variant: 'single' | 'horizontal' | 'vertical' | 'y-shape';
 }> = ({ values, variant }) => {
-  const strokeColor = '#999999';
+  const strokeColor = '#000000';
   const textClass = 'font-bold text-[13px] fill-slate-800 pointer-events-none select-none';
 
   if (variant === 'y-shape') {
@@ -121,7 +134,7 @@ const FurcationPrintCell: React.FC<{
   if (tooth.isMissing) {
     return (
       <div
-        className={`${baseCellClass} min-h-[24px] bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-4' : ''} ${isLastTooth ? '!border-r-0' : ''} ${isLastRow ? '!border-b-0' : ''}`}
+        className={`${baseCellClass} min-h-8 bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-[2.5px]' : ''} ${isLastTooth ? '!border-r-0' : ''} ${isLastRow ? '!border-b-0' : ''}`}
         style={{ gridColumn: `span ${colSpan}` }}
       />
     );
@@ -133,7 +146,7 @@ const FurcationPrintCell: React.FC<{
 
   return (
     <div
-      className={`${baseCellClass} min-h-[24px] h-[24px] w-full flex items-center justify-center p-0 ${isCenterSeparator ? '!border-r-4' : ''} ${isLastTooth ? '!border-r-0' : ''} ${isLastRow ? '!border-b-0' : ''}`}
+      className={`${baseCellClass} min-h-8 h-8 w-full flex items-center justify-center p-0 ${isCenterSeparator ? '!border-r-[2.5px]' : ''} ${isLastTooth ? '!border-r-0' : ''} ${isLastRow ? '!border-b-0' : ''}`}
       style={{ gridColumn: `span ${colSpan}` }}
     >
       <div className="w-full h-full flex items-center justify-center">
@@ -171,7 +184,7 @@ const BleedingPusIndicator: React.FC<{ bleeding: boolean, pus: boolean }> = ({ b
 const BleedingPusCells: React.FC<{ tooth: ToothData, side: 'buccal' | 'lingual', indices: number[], colSpan: number, isCenterSeparator?: boolean, isLastTooth?: boolean }> = ({ tooth, side, indices, colSpan, isCenterSeparator, isLastTooth }) => {
     if (tooth.isMissing) {
         return (
-            <div className={`${baseCellClass} min-h-[12px] bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-4' : ''} ${isLastTooth ? '!border-r-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}></div>
+            <div className={`${baseCellClass} min-h-5 bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-[2.5px]' : ''} ${isLastTooth ? '!border-r-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}></div>
         );
     }
     const bleeding = tooth.bleeding[side];
@@ -179,7 +192,7 @@ const BleedingPusCells: React.FC<{ tooth: ToothData, side: 'buccal' | 'lingual',
     return (
         <>
         {indices.map((idx, i) => (
-             <div key={idx} className={`${baseCellClass} min-h-[12px] flex items-center justify-center ${isCenterSeparator && i === indices.length - 1 ? '!border-r-4' : ''} ${isLastTooth && i === indices.length - 1 ? '!border-r-0' : ''}`}>
+             <div key={idx} className={`${baseCellClass} min-h-5 flex items-center justify-center ${isCenterSeparator && i === indices.length - 1 ? '!border-r-[2.5px]' : ''} ${isLastTooth && i === indices.length - 1 ? '!border-r-0' : ''}`}>
                 <BleedingPusIndicator bleeding={bleeding[idx]} pus={pus[idx]} />
              </div>
         ))}
@@ -190,7 +203,7 @@ const BleedingPusCells: React.FC<{ tooth: ToothData, side: 'buccal' | 'lingual',
 // Plaque Cell Renderer
 const PlaqueCell: React.FC<{ tooth: ToothData, colSpan: number, isCenterSeparator?: boolean, isLastTooth?: boolean, isLastRow?: boolean }> = ({ tooth, colSpan, isCenterSeparator, isLastTooth, isLastRow }) => {
   if (tooth.isMissing) {
-      return <div className={`${baseCellClass} min-h-[24px] w-full bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-4' : ''} ${isLastTooth ? '!border-r-0' : ''} ${isLastRow ? '!border-b-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}></div>;
+      return <div className={`${baseCellClass} min-h-8 w-full bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-[2.5px]' : ''} ${isLastTooth ? '!border-r-0' : ''} ${isLastRow ? '!border-b-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}></div>;
   }
 
   const { plaque } = tooth;
@@ -199,15 +212,15 @@ const PlaqueCell: React.FC<{ tooth: ToothData, colSpan: number, isCenterSeparato
   const strokeClass = "stroke-slate-800 print:stroke-black";
 
   return (
-    <div className={`${baseCellClass} min-h-[24px] w-full ${isCenterSeparator ? '!border-r-4' : ''} ${isLastTooth ? '!border-r-0' : ''} ${isLastRow ? '!border-b-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}>
+    <div className={`${baseCellClass} min-h-8 w-full ${isCenterSeparator ? '!border-r-[2.5px]' : ''} ${isLastTooth ? '!border-r-0' : ''} ${isLastRow ? '!border-b-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full absolute inset-0 block pointer-events-none">
          <path d="M0 0 L100 0 L50 50 Z" fill={plaque.buccal ? activeColor : inactiveColor} stroke="none" />
          <path d="M0 100 L100 100 L50 50 Z" fill={plaque.lingual ? activeColor : inactiveColor} stroke="none" />
          <path d="M0 0 L0 100 L50 50 Z" fill={plaque.mesial ? activeColor : inactiveColor} stroke="none" />
          <path d="M100 0 L100 100 L50 50 Z" fill={plaque.distal ? activeColor : inactiveColor} stroke="none" />
          
-         <line x1="0" y1="0" x2="100" y2="100" className={strokeClass} strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
-         <line x1="100" y1="0" x2="0" y2="100" className={strokeClass} strokeWidth="0.5" vectorEffect="non-scaling-stroke" />
+         <line x1="0" y1="0" x2="100" y2="100" className={strokeClass} strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
+         <line x1="100" y1="0" x2="0" y2="100" className={strokeClass} strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
   );
@@ -216,11 +229,11 @@ const PlaqueCell: React.FC<{ tooth: ToothData, colSpan: number, isCenterSeparato
 // Mobility Cell Renderer
 const MobilityCell: React.FC<{ tooth: ToothData, colSpan: number, isCenterSeparator?: boolean, isLastTooth?: boolean }> = ({ tooth, colSpan, isCenterSeparator, isLastTooth }) => {
     if (tooth.isMissing) {
-        return <div className={`${baseCellClass} min-h-[24px] w-full bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-4' : ''} ${isLastTooth ? '!border-r-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}></div>;
+        return <div className={`${baseCellClass} min-h-8 w-full bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-[2.5px]' : ''} ${isLastTooth ? '!border-r-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}></div>;
     }
     return (
-        <div className={`${baseCellClass} min-h-[24px] w-full flex items-center justify-center font-bold ${isCenterSeparator ? '!border-r-4' : ''} ${isLastTooth ? '!border-r-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}>
-            {tooth.mobility > 0 ? tooth.mobility : ''}
+        <div className={`${baseCellClass} min-h-8 w-full flex items-center justify-center font-bold ${isCenterSeparator ? '!border-r-[2.5px]' : ''} ${isLastTooth ? '!border-r-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}>
+            <CellText size={18}>{tooth.mobility > 0 ? tooth.mobility : ''}</CellText>
         </div>
     );
 };
@@ -228,7 +241,7 @@ const MobilityCell: React.FC<{ tooth: ToothData, colSpan: number, isCenterSepara
 // Measurement Cell Renderer (Depth only)
 const MeasurementCells: React.FC<{ tooth: ToothData, side: 'buccal' | 'lingual', indices: number[], colSpan: number, isCenterSeparator?: boolean, isLastTooth?: boolean }> = ({ tooth, side, indices, colSpan, isCenterSeparator, isLastTooth }) => {
   if (tooth.isMissing) {
-      return <div className={`${baseCellClass} min-h-[24px] bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-4' : ''} ${isLastTooth ? '!border-r-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}></div>;
+      return <div className={`${baseCellClass} min-h-8 bg-slate-300 print:bg-slate-300 ${isCenterSeparator ? '!border-r-[2.5px]' : ''} ${isLastTooth ? '!border-r-0' : ''}`} style={{ gridColumn: `span ${colSpan}` }}></div>;
   }
 
   const depth = tooth.pocketDepth[side];
@@ -236,8 +249,8 @@ const MeasurementCells: React.FC<{ tooth: ToothData, side: 'buccal' | 'lingual',
   return (
     <>
       {indices.map((idx, i) => (
-          <div key={idx} className={`${baseCellClass} min-h-[24px] ${getDepthColor(depth[idx])} flex items-center justify-center relative ${isCenterSeparator && i === indices.length - 1 ? '!border-r-4' : ''} ${isLastTooth && i === indices.length - 1 ? '!border-r-0' : ''}`}>
-            <span className="z-0 text-[10px] font-medium leading-none">{depth[idx]}</span>
+          <div key={idx} className={`${baseCellClass} min-h-8 ${getDepthColor(depth[idx])} flex items-center justify-center relative ${isCenterSeparator && i === indices.length - 1 ? '!border-r-[2.5px]' : ''} ${isLastTooth && i === indices.length - 1 ? '!border-r-0' : ''}`}>
+            <CellText>{depth[idx]}</CellText>
           </div>
       ))}
     </>
@@ -332,14 +345,13 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
     return { pcr, bop };
   }, [upperTeeth, lowerTeeth, config]);
 
-  const labelClass = "bg-white font-bold text-[10px] tracking-tighter flex items-center justify-center h-full w-full shrink-0 border-r border-b border-slate-800 print:border-black whitespace-nowrap overflow-hidden";
   // Dynamic grid columns
   const gridStyle = {
-      gridTemplateColumns: `40px repeat(${config.colsTotal}, 1fr)`
+      gridTemplateColumns: `80px repeat(${config.colsTotal}, minmax(0, 1fr))`
   };
 
   return (
-    <div className="w-full max-w-[1100px] bg-white p-4 md:p-8 mx-auto text-slate-900 print:p-0 print:max-w-none">
+    <div className="w-full max-w-[1100px] bg-white p-4 mx-auto text-black print:p-0 print:max-w-none">
       
       {/* Header */}
       <div className="flex justify-end items-end mb-4 border-b-2 border-slate-800 pb-2">
@@ -354,14 +366,14 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
 
 
       {/* Main Table Container */}
-      <div className="border-2 border-slate-800 select-none">
+      <div className="border-2 border-black select-none">
         
         {/* UPPER JAW */}
         <div className="grid" style={gridStyle}>
              {/* Row 0: Furcation (Upper) */}
              {!isPlaqueOnly && method === '6-point' && showFurcation && (
                <>
-                 <div className={`${labelClass}`}>根分岐部</div>
+                 <RowLabel>根分岐部</RowLabel>
                  {upperTeeth.map((t, i) => (
                    <FurcationPrintCell
                      key={t.id}
@@ -378,7 +390,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 1: Plaque */}
              {!isPlaqueHidden && (
                <>
-                 <div className={`${labelClass}`}>プラーク</div>
+                 <RowLabel>プラーク</RowLabel>
                  {upperTeeth.map((t, i) => <PlaqueCell key={t.id} tooth={t} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === upperTeeth.length - 1} />)}
                </>
              )}
@@ -386,7 +398,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 2: Mobility */}
              {!isPlaqueOnly && (
                <>
-                 <div className={`${labelClass}`} style={{ gridColumn: '1 / 2' }}>動揺度</div>
+                 <RowLabel>動揺度</RowLabel>
                  {upperTeeth.map((t, i) => <MobilityCell key={t.id} tooth={t} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === upperTeeth.length - 1} />)}
                </>
              )}
@@ -394,7 +406,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 3: Bleeding/Pus (Buccal) */}
              {!isPlaqueOnly && (
                <>
-                 <div className={`${labelClass} !text-[8px]`} style={{ gridColumn: '1 / 2' }}>出血・排膿</div>
+                 <RowLabel>出血・排膿</RowLabel>
                  {upperTeeth.map((t, i) => <BleedingPusCells key={t.id} tooth={t} side="buccal" indices={config.indices} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === upperTeeth.length - 1} />)}
                </>
              )}
@@ -402,7 +414,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 4: Buccal Pocket */}
              {!isPlaqueOnly && (
                <>
-                 <div className={`${labelClass}`} style={{ gridColumn: '1 / 2' }}>ポケット</div>
+                 <RowLabel>ポケット</RowLabel>
                  {upperTeeth.map((t, i) => <MeasurementCells key={t.id} tooth={t} side="buccal" indices={config.indices} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === upperTeeth.length - 1} />)}
                </>
              )}
@@ -410,21 +422,21 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 5 & 6: Lingual (Conditional) */}
              {!isPlaqueOnly && config.showLingual && (
                 <>
-                    <div className={`${labelClass}`} style={{ gridColumn: '1 / 2' }}>ポケット</div>
+                    <RowLabel>ポケット</RowLabel>
                     {upperTeeth.map((t, i) => <MeasurementCells key={t.id} tooth={t} side="lingual" indices={config.indices} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === upperTeeth.length - 1} />)}
 
-                    <div className={`${labelClass} !text-[8px]`} style={{ gridColumn: '1 / 2' }}>出血・排膿</div>
+                    <RowLabel>出血・排膿</RowLabel>
                     {upperTeeth.map((t, i) => <BleedingPusCells key={t.id} tooth={t} side="lingual" indices={config.indices} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === upperTeeth.length - 1} />)}
                 </>
              )}
         </div>
 
         {/* MIDDLE STRIP: TOOTH IDs */}
-        <div className="grid grid-cols-[40px_repeat(16,_1fr)] bg-slate-100 h-6 print:bg-slate-200">
-            <div className={`${labelClass} bg-transparent`}>部位</div>
+        <div className="grid grid-cols-[80px_repeat(16,_minmax(0,_1fr))] bg-slate-100 h-8 print:bg-slate-200">
+            <RowLabel>部位</RowLabel>
             {upperTeeth.map((t, i) => (
-                <div key={t.id} className={`flex items-center justify-center font-bold text-sm border-r border-b border-slate-800 print:border-black ${t.isMissing ? 'bg-black text-slate-500 line-through print:bg-black print:text-white' : t.isPrimary ? 'bg-green-600 text-white print:bg-green-600' : ''} ${i === 7 ? '!border-r-4' : ''} ${i === upperTeeth.length - 1 ? '!border-r-0' : ''}`}>
-                    {formatToothId(t.id, t.isPrimary)}
+                <div key={t.id} className={`relative font-bold border-r-[1.5px] border-b-[1.5px] border-black ${t.isMissing ? 'bg-black text-slate-500 line-through print:bg-black print:text-white' : t.isPrimary ? 'bg-green-600 text-white print:bg-green-600' : ''} ${i === 7 ? '!border-r-[2.5px]' : ''} ${i === upperTeeth.length - 1 ? '!border-r-0' : ''}`}>
+                    <CellText size={20}>{formatToothId(t.id, t.isPrimary)}</CellText>
                 </div>
             ))}
         </div>
@@ -434,10 +446,10 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 1 & 2: Lingual (Conditional) */}
              {!isPlaqueOnly && config.showLingual && (
                 <>
-                    <div className={`${labelClass} !text-[8px]`} style={{ gridColumn: '1 / 2' }}>出血・排膿</div>
+                    <RowLabel>出血・排膿</RowLabel>
                     {lowerTeeth.map((t, i) => <BleedingPusCells key={t.id} tooth={t} side="lingual" indices={config.indices} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === lowerTeeth.length - 1} />)}
 
-                    <div className={`${labelClass}`} style={{ gridColumn: '1 / 2' }}>ポケット</div>
+                    <RowLabel>ポケット</RowLabel>
                     {lowerTeeth.map((t, i) => <MeasurementCells key={t.id} tooth={t} side="lingual" indices={config.indices} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === lowerTeeth.length - 1} />)}
                 </>
              )}
@@ -445,7 +457,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 3: Buccal Pocket */}
              {!isPlaqueOnly && (
                <>
-                 <div className={`${labelClass}`} style={{ gridColumn: '1 / 2' }}>ポケット</div>
+                 <RowLabel>ポケット</RowLabel>
                  {lowerTeeth.map((t, i) => <MeasurementCells key={t.id} tooth={t} side="buccal" indices={config.indices} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === lowerTeeth.length - 1} />)}
                </>
              )}
@@ -453,7 +465,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 4: Bleeding/Pus (Buccal) */}
              {!isPlaqueOnly && (
                <>
-                 <div className={`${labelClass} !text-[8px]`} style={{ gridColumn: '1 / 2' }}>出血・排膿</div>
+                 <RowLabel>出血・排膿</RowLabel>
                  {lowerTeeth.map((t, i) => <BleedingPusCells key={t.id} tooth={t} side="buccal" indices={config.indices} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === lowerTeeth.length - 1} />)}
                </>
              )}
@@ -461,7 +473,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 5: Mobility */}
              {!isPlaqueOnly && (
                <>
-                 <div className={`${labelClass}`} style={{ gridColumn: '1 / 2' }}>動揺度</div>
+                 <RowLabel>動揺度</RowLabel>
                  {lowerTeeth.map((t, i) => <MobilityCell key={t.id} tooth={t} colSpan={config.colSpan} isCenterSeparator={i === 7} isLastTooth={i === lowerTeeth.length - 1} />)}
                </>
              )}
@@ -469,7 +481,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 6: Plaque */}
              {!isPlaqueHidden && (
                <>
-                 <div className={`${labelClass} ${isPlaqueOnly || !(method === '6-point' && showFurcation) ? '!border-b-0' : ''}`} style={{ gridColumn: '1 / 2' }}>プラーク</div>
+                 <RowLabel last={isPlaqueOnly || !(method === '6-point' && showFurcation)}>プラーク</RowLabel>
                  {lowerTeeth.map((t, i) => (
                    <PlaqueCell
                      key={t.id}
@@ -486,7 +498,7 @@ const DentalChartPrintView: React.FC<DentalChartPrintViewProps> = ({ data, date,
              {/* Row 7: Furcation (Lower) */}
              {!isPlaqueOnly && method === '6-point' && showFurcation && (
                <>
-                 <div className={`${labelClass} !border-b-0`}>根分岐部</div>
+                 <RowLabel last>根分岐部</RowLabel>
                  {lowerTeeth.map((t, i) => (
                    <FurcationPrintCell
                      key={t.id}

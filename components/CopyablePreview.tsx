@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 
-const CopyablePreview: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => {
+const CopyablePreview: React.FC<{ label: string; children: React.ReactNode; scale?: number }> = ({ label, children, scale = 2 }) => {
     const ref = useRef<HTMLDivElement>(null);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
@@ -13,7 +13,7 @@ const CopyablePreview: React.FC<{ label: string; children: React.ReactNode }> = 
         const blob = (async () => {
             await document.fonts.ready;
             const canvas = await html2canvas(element, {
-                backgroundColor: '#ffffff', scale: 2,
+                backgroundColor: '#ffffff', scale,
                 onclone: (doc, target) => {
                     for (let node: HTMLElement | null = target; node; node = node.parentElement) node.style.transform = 'none';
                     // Tailwind 4 uses OKLCH; normalize colors for the canvas renderer.
