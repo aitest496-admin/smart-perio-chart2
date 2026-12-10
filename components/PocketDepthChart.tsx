@@ -18,11 +18,10 @@ const PocketDepthChart: React.FC<PocketDepthChartProps> = ({ values, onChange, i
   // Tap targets: 1 to 9mm. 10mm+ can be typed in the input directly.
   const depthLevels = Array.from({ length: 9 }, (_, i) => i + 1);
 
-  const getBgClass = (level: number) => {
-    if (level >= 10) return 'bg-[#ff4d4d] text-white'; // Red
-    if (level >= 7) return 'bg-[#ffc0cb]'; // Pink
-    if (level >= 4) return 'bg-[#ffff00]'; // Yellow
-    return 'bg-white';
+  const getInputColorClass = (value: number | null) => {
+    if (value !== null && value >= 7) return 'bg-[#ff4d4d] text-slate-950';
+    if (value !== null && value >= 4) return 'bg-[#ffff00] text-slate-950';
+    return 'bg-white text-slate-950';
   };
 
   const handlePointerEnter = (e: React.PointerEvent, pointIndex: MeasurementPoint, level: number) => {
@@ -55,8 +54,8 @@ const PocketDepthChart: React.FC<PocketDepthChartProps> = ({ values, onChange, i
             title="数値を直接入力（10mm以上も可）"
             className={`
                ${inputHeight} border border-[#ccc] mb-[0.5px] w-full 
-               text-center ${inputTextSize} font-bold bg-slate-50 placeholder:text-slate-300
-               focus:bg-blue-600 focus:text-white focus:outline-none focus:border-blue-700 rounded-none p-0
+               text-center ${inputTextSize} font-bold ${getInputColorClass(values[pointIndex])} placeholder:text-slate-300
+               focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-inset focus:ring-blue-600 rounded-none p-0
             `}
             value={values[pointIndex] ?? ''}
             onChange={(e) => {
@@ -87,8 +86,8 @@ const PocketDepthChart: React.FC<PocketDepthChartProps> = ({ values, onChange, i
                 className={`
                   ${cellHeight} border border-[#ccc] mb-[0.5px]
                   flex items-center justify-center ${cellTextSize} cursor-pointer select-none
-                  ${getBgClass(level)}
-                  ${isSelected ? '!bg-blue-600 !text-white relative z-10 font-bold border-blue-800' : ''}
+                  bg-white
+                  ${isSelected ? 'text-blue-600 relative z-10 font-bold border-blue-600' : 'text-slate-900'}
                 `}
               >
                 {level}
