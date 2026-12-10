@@ -40,6 +40,11 @@ const PocketDepthChart: React.FC<PocketDepthChartProps> = ({ values, onChange, i
 
   return (
     <div className="flex justify-between px-[2px] w-full bg-white touch-none relative">
+      {/* Separate the 9mm row from bleeding without reducing the input area. */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-x-0 ${isInverted ? 'bottom-0' : 'top-0'} border-t-2 border-slate-500 pointer-events-none z-20`}
+      />
       {points.map((pointIndex) => (
         <div
           key={pointIndex}
