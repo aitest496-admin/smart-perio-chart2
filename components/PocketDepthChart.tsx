@@ -86,8 +86,9 @@ const PocketDepthChart: React.FC<PocketDepthChartProps> = ({ values, onChange, i
                 className={`
                   ${cellHeight} border border-[#ccc] mb-[0.5px]
                   flex items-center justify-center ${cellTextSize} cursor-pointer select-none
-                  bg-white
-                  ${isSelected ? 'text-blue-600 relative z-10 font-bold border-blue-600' : 'text-slate-900'}
+                  ${isSelected
+                    ? 'bg-blue-600 text-white relative z-10 font-bold border-blue-800'
+                    : `${level >= 7 ? 'bg-red-100' : level >= 4 ? 'bg-yellow-100' : 'bg-white'} text-slate-900`}
                 `}
               >
                 {level}
